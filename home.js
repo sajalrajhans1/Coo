@@ -66,11 +66,11 @@ const pics = (m) => (m.imgs ?? (m.img ? [m.img] : []));
 function keepPhotos(chat) {
   const fine = (p) => typeof p === "string" && (p.startsWith("data:image/") || /^[a-z]+$/.test(p));
   let room = 20;
-  return chat.map((m) => ({ ...m, t: m.t ?? "" })).reverse().map((m) => {
+  return chat.map((m) => ({ ...m, t: m.t ?? "", ...(m.night ? { night: Movie.cleanNight(m.night) } : {}) })).reverse().map((m) => {
     if (!m.img && !m.imgs) return m;
     const { img, ...rest } = m;
     return { ...rest, imgs: pics(m).filter(fine).filter((p) => !p.startsWith("data:") || room-- > 0) };
-  }).filter((m) => m.t || m.imgs?.length).reverse();
+  }).filter((m) => m.t || m.imgs?.length || m.night).reverse();
 }
 const photoUrl = (img) => (img.startsWith("data:") ? img : `./assets/photos/${img}.webp`);
 function fillPast() { // a demo couple already has a little history
@@ -114,7 +114,7 @@ function setKabu(t) {
 }
 async function moveKabu() {
   const from = kabuAt, to = 0.07 + 0.86 * Math.min(home.life.steps / goal(), 1), left = goal() - home.life.steps;
-  $("flight-line").textContent = left > 0 ? `Games, photos and wishes bring him closer. ${left} to go.` : "He’s here!";
+  $("flight-line").textContent = left > 0 ? `Games, films, photos and wishes bring him closer. ${left} to go.` : "He’s here!";
   if ($("view-home").hidden) return; // fly when you come back to see it
   kabuAt = to;
   if (from === to || calm.matches || document.hidden) { setKabu(to); return; }
@@ -200,14 +200,14 @@ function paintCards() {
 }
 
 /* ---------- Messages ---------- */
-const lines = () => (live ? shared.coos.map((c) => ({ me: c.mine, t: c.note, at: c.at })) : home.life.chat);
+const lines = () => (live ? [...shared.coos.map((c) => ({ me: c.mine, t: c.note, at: c.at })), ...Movie.nights()].sort((a, b) => new Date(a.at) - new Date(b.at)) : home.life.chat); // a night at the movies sits among the messages
 const clock = (at) => new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 function dayName(at) {
   const ago = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
   return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : new Date(at).toLocaleDateString("en-IN", ago < 7 ? { weekday: "long" } : { day: "numeric", month: "long" });
 }
 // Demo partners are never online: they were last seen when they sent their last message.
-const lastHere = () => lines().findLast((m) => !m.me)?.at;
+const lastHere = () => lines().findLast((m) => !m.me && !m.night)?.at;
 const isHere = () => live && Boolean(lastHere()) && Date.now() - new Date(lastHere()) < 120000; // active in the last two minutes
 function seenText() {
   const at = lastHere();
@@ -243,7 +243,7 @@ function photo(src, me, cls, set = [src]) {
 }
 function paintTalk() {
   const all = lines(), last = all.at(-1), them = other(home.me);
-  $("talk-last").textContent = last ? `${last.me ? "You: " : ""}${last.t || (pics(last).length > 1 ? `Sent ${pics(last).length} photos` : "Sent a photo")}` : `Say hi to ${yours().n}.`;
+  $("talk-last").textContent = last?.night ? `Movie night: ${last.night.title}` : last ? `${last.me ? "You: " : ""}${last.t || (pics(last).length > 1 ? `Sent ${pics(last).length} photos` : "Sent a photo")}` : `Say hi to ${yours().n}.`;
   for (const id of ["talk-name", "chat-name"]) $(id).textContent = yours().n;
   for (const id of ["talk-face", "chat-face"]) $(id).replaceChildren(face(them));
   if (!tray.length) $("chat-text").placeholder = `Message ${yours().n}`;
@@ -260,6 +260,7 @@ function paintTalk() {
   said.forEach((m, i) => {
     const name = dayName(m.at), next = said[i + 1], end = !next || next.me !== m.me || dayName(next.at) !== name, start = !said[i - 1] || said[i - 1].me !== m.me || dayName(said[i - 1].at) !== name;
     if (name !== day) rows.push(el("li", { className: "day" }, el("span", { textContent: day = name })));
+    if (m.night) { rows.push(el("li", { className: "night-row" }, Movie.nightCard(m))); return; }
     const time = el("time", { textContent: clock(m.at) });
     if (m.me) { const tick = icon("check-check"); tick.classList.toggle("read", live || said.slice(i).some((x) => !x.me)); time.append(tick); }
     const shots = pics(m), bubble = el("div", { className: `say${shots.length ? " pic" : ""}${shots.length > 1 ? " many" : ""}${m.words ? "" : " bare"}` });
@@ -294,10 +295,10 @@ let tray = [];
 async function attach(files) {
   const images = [...files].filter((f) => f.type.startsWith("image/"));
   if (!images.length) return;
-  if (tray.length + images.length > MOST) toast(`You can send up to ${MOST} photos at once.`);
+  if (tray.length + images.length > MOST) toast(`You can send up to ${MOST} photos at once.`, "shock");
   let lost = 0;
   for (const f of images.slice(0, MOST - tray.length)) try { tray.push(await shrink(f, 720, false)); } catch { lost++; }
-  if (lost) toast(lost === 1 ? "One photo didn’t open." : `${lost} photos didn’t open.`);
+  if (lost) toast(lost === 1 ? "One photo didn’t open." : `${lost} photos didn’t open.`, "cry");
   paintTray();
   $("chat-text").focus();
 }
@@ -369,7 +370,7 @@ function initHome() {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    try { home.life.photo = { day: todayText(), src: await shrink(file) }; } catch { toast("That photo didn’t open. Please try another one."); return; }
+    try { home.life.photo = { day: todayText(), src: await shrink(file) }; } catch { toast("That photo didn’t open. Please try another one.", "cry"); return; }
     keep();
     paintSnap();
     await did("photo");
@@ -396,7 +397,7 @@ function initHome() {
     send.disabled = live;
     tray = [];
     paintTray();
-    try { input.value = ""; const going = sendMessage(text, imgs); if (live) await going; } catch (err) { input.value = text; toast(err.message); }
+    try { input.value = ""; const going = sendMessage(text, imgs); if (live) await going; } catch (err) { input.value = text; toast(err.message, "cry"); }
     send.disabled = false;
     input.focus();
   });

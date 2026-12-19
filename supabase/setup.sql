@@ -78,7 +78,8 @@ begin
   select * into h from public.homes where id = m.home_id;
   select * into y from public.members where home_id = m.home_id and user_id <> m.user_id;
   j := jsonb_build_object(
-    'side', m.side, 'code', h.code, 'meet', h.meet, 'joined', y.user_id is not null,
+    'side', m.side, 'room', h.id, -- the private name of the couple's live channel for Movie Night
+    'code', h.code, 'meet', h.meet, 'joined', y.user_id is not null,
     'me', jsonb_build_object('n', m.name, 'c', m.city),
     'you', jsonb_build_object('n', coalesce(y.name, h.waiting_name), 'c', coalesce(y.city, h.waiting_city)),
     'coos', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'mine', c.sender = m.user_id, 'note', c.note, 'at', c.at) order by c.id)

@@ -26,24 +26,6 @@ const DEMOS = {
     picks: [[1, 2, 2, 2, 0], [0, 2, 1, 1, 0], [1, 1, 1, 2, 2]],
   },
 };
-// Three rounds of five. {me} and {you} become the couple's names; demo partners answer from their picks.
-const ROUNDS = [
-  [["First thing we do when we meet?", ["Eat something", "Hug for five minutes", "Sleep"]],
-   ["Our drink?", ["Chai", "Coffee", "Anything cold"]],
-   ["Who falls asleep first on call?", ["{me}", "{you}", "Both of us"]],
-   ["A perfect evening?", ["A long drive", "A movie at home", "Street food and a walk"]],
-   ["Our next trip?", ["Mountains", "Beach", "Home, food and a nap"]]],
-  [["Who says sorry first?", ["{me}", "{you}", "Whoever is hungry"]],
-   ["Best way to end a fight?", ["Call right away", "Send food", "Give it an hour"]],
-   ["Best surprise?", ["Turning up at the door", "A handwritten letter", "Dinner, delivered"]],
-   ["Weekend alarm?", ["Early", "Noon", "What alarm?"]],
-   ["Who plans the trip?", ["{me}", "{you}", "It never leaves the chat"]]],
-  [["A rainy day needs…", ["Pakoras and chai", "Dancing in it", "A long nap"]],
-   ["Who takes more photos?", ["{me}", "{you}", "Nobody remembers to"]],
-   ["Songs for the drive?", ["Old Bollywood", "Indie", "Whatever is loudest"]],
-   ["Who steals the blanket?", ["{me}", "{you}", "It’s a fair fight"]],
-   ["Our home one day has…", ["A dog", "A huge kitchen", "A balcony full of plants"]]],
-];
 const KINDS = {
   sun: "you had a great day",
   heart: "you miss me",
@@ -68,6 +50,18 @@ const MISSES = {
   laugh: ["Their laugh", "I know one joke. It’s mostly cooing.", "I saved a joke for you."],
   food: ["Dinners", "Save me a crumb next time.", "Did you eat yet?"],
   nothing: ["Doing nothing", "Doing nothing is my favourite thing too.", "Let’s do nothing on a call tonight."],
+  hands: ["Holding hands", "I only have wings. It’s complicated."],
+  forehead: ["Forehead kisses", "I can’t deliver those. I’ve tried."],
+  voice: ["Their voice", "Call them. I’ll wait."],
+  smell: ["Their hoodie", "Please don’t make me carry laundry."],
+  chai: ["Morning chai", "Two glasses, same window. Soon."],
+  walks: ["Long walks", "I usually fly, but I understand."],
+  autos: ["Auto rides", "I race them sometimes. I win."],
+  cooking: ["Cooking together", "I’ll handle quality control."],
+  fries: ["Stolen fries", "Stealing fries is my whole career."],
+  movies: ["Sharing a blanket", "Movie Night is right there in the menu."],
+  sleep: ["Falling asleep together", "Put the call on speaker. I’ll be quiet."],
+  feet: ["Their cold feet", "That’s love. Nobody else misses cold feet."],
 };
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia("(max-width:760px)");
@@ -80,7 +74,10 @@ let live = false, shared = null, seen = { coo: 0, letter: 0 }; // live: signed i
 /* ---------- Saving ---------- */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: keep it for this visit */ } };
-const aboutOf = (p) => ({ sex: Object.hasOwn(SEXES, p?.sex) ? p.sex : null, pic: Object.hasOwn(PICS, p?.pic) ? p.pic : null, miss: Object.hasOwn(MISSES, p?.miss) ? p.miss : null });
+const aboutOf = (p) => ({ sex: Object.hasOwn(SEXES, p?.sex) ? p.sex : null, pic: Object.hasOwn(PICS, p?.pic) ? p.pic : null, miss: Object.hasOwn(MISSES, p?.miss) ? p.miss : null,
+  misses: [...new Set([p?.miss, ...(Array.isArray(p?.misses) ? p.misses : [])])].filter((m) => Object.hasOwn(MISSES, m)),
+  photo: typeof p?.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : null, // your own picture, if you added one
+});
 function cleanHome(h) {
   const who = (p) => {
     const n = String(p?.n ?? "").trim().slice(0, 20);
@@ -256,10 +253,12 @@ startForm.addEventListener("submit", async (e) => {
 });
 
 /* ---------- Sidebar and screens ---------- */
-const TITLES = { home: "Home", messages: "Messages", play: "Play", letters: "Letters", settings: "Settings" };
+const TITLES = { home: "Home", messages: "Messages", play: "Play", movie: "Movie Night", letters: "Letters", settings: "Settings" };
 let view = "home";
 function go(tab) {
   view = tab;
+  closeGame();
+  Movie.close();
   $("shell").dataset.view = tab;
   for (const k of Object.keys(TITLES)) $("view-" + k).hidden = k !== tab;
   document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
@@ -269,6 +268,7 @@ function go(tab) {
   markNews();
   if (tab === "letters" && live) { seen.letter = shared.letters[0]?.id ?? seen.letter; write(SEEN_KEY, seen); }
   if (live) news();
+  if (tab === "movie") { Movie.greet(); document.querySelector(".screens [data-tab=movie]").classList.remove("news"); }
   if (tab === "settings") fillSettings();
   openMenu(false);
 }
@@ -305,12 +305,13 @@ function enter() {
 }
 // A round picture: the portrait they chose, the demo partner’s, or the first letter of a name.
 function face(k) {
+  if (k === home.me && home.about.photo) return el("span", { className: "round" }, el("img", { src: home.about.photo, alt: `${mine().n}’s photo` }));
   const pic = k === home.me ? home.about.pic : live ? null : demo().pic;
   const round = el("span", { className: pic?.length > 2 ? "round near" : "round" }, pic ? el("img", { src: `./assets/art/pic-${pic}.webp`, alt: PICS[pic][1], width: 400, height: 400 }) : home[k].n.slice(0, 1).toUpperCase());
   round.style.setProperty("--tone", pic ? PICS[pic][0] : k === "a" ? "#ffd9a0" : "#ffc2d8");
   return round;
 }
-function paint(playing) {
+function paint() {
   $("duo").replaceChildren(face("a"), face("b"));
   $("couple-names").textContent = `${mine().n} and ${yours().n}`;
   $("couple-note").textContent = !live ? "Demo partner" : shared.joined ? `${home.a.c} and ${home.b.c}` : `Waiting for ${yours().n}`;
@@ -323,7 +324,8 @@ function paint(playing) {
   }
   tick();
   paintCards();
-  if (!playing) startScreen();
+  paintPlay();
+  Movie.paint();
   drawPile();
 }
 
@@ -332,118 +334,16 @@ function paint(playing) {
 function tick() {
   if (!home) return;
   const set = (lead, days, clock) => { $("lead").textContent = lead; $("days").textContent = days; $("clock").textContent = clock; };
+  $("until-art").classList.toggle("idle", !home.d || home.d <= Date.now()); // no countdown: phones need the room for words
   if (!home.d) { set("You’ll be together", "Soon", "Add the day in Settings"); return; }
   const left = Math.floor((home.d - Date.now()) / 1000);
-  if (left <= 0) { set("The wait is over", "Together!", "Pick your next day in Settings"); return; }
+  $("until-art").src = `./assets/art/kabu-${left > 0 ? "hug" : "win"}.webp`;
+  if (left <= 0) { set("The wait is over", "Together!", "Set a new day in Settings"); return; }
   const d = Math.floor(left / 86400), h = Math.floor(left / 3600) % 24, m = Math.floor(left / 60) % 60, s = left % 60;
   const two = (n) => String(n).padStart(2, "0");
   set("You’ll be together in", d ? plural(d, "day") : h ? plural(h, "hour") : plural(m, "minute"), `${d ? h + " h " : ""}${two(m)} min ${two(s)} sec`);
 }
-function say(node, from, text, match) {
-  node.hidden = true;
-  void node.offsetWidth; // restart the entrance
-  node.replaceChildren(el("small", { textContent: from }), text);
-  node.classList.toggle("match", Boolean(match));
-  node.hidden = false;
-}
-/* ---------- Same Brain ---------- */
-let round = 0;
-// A couple shares the same three options, so there {me} is always the first room and {you} the second.
-const word = (text) => text.replace("{me}", (live ? home.a : mine()).n).replace("{you}", (live ? home.b : yours()).n);
 const button = (text, cls, onclick) => el("button", { type: "button", className: "btn " + cls, textContent: text, onclick });
-function scene(...kids) {
-  $("said-a").hidden = $("said-b").hidden = true;
-  $("game").replaceChildren(...kids);
-}
-function startScreen() {
-  $("view-play").classList.remove("asking");
-  if (live) { sharedStart(); return; }
-  scene(
-    el("h1", { textContent: "Same Brain" }),
-    el("p", { textContent: `Five quick questions. You and ${yours().n} both answer. How many will match?` }),
-    button("Start", "btn-dark btn-cta", () => ask(0, 0)),
-  );
-}
-function ask(i, score) {
-  const [q, options] = ROUNDS[round][i], reply = live ? null : demo().picks[round][i], me = home.me, you = other(me);
-  $("view-play").classList.add("asking");
-  const next = el("div", { className: "next" });
-  const picks = options.map((o, n) => el("button", {
-    type: "button", className: "pick", textContent: word(o),
-    onclick: async (e) => {
-      picks.forEach((p) => { p.disabled = true; });
-      e.currentTarget.classList.add("mine");
-      if (live) { sharedPick(i, n, options, e.currentTarget, picks, next); return; }
-      const match = reply === n, total = score + match;
-      say($("said-" + me), home[me].n, word(o), match);
-      await wait(calm.matches ? 0 : 700);
-      if (!next.isConnected) return;
-      say($("said-" + you), home[you].n, word(options[reply]), match);
-      const line = match ? "Same brain!" : "Not this time";
-      $("live").textContent = line;
-      const on = button(i < 4 ? "Next" : "See our score", "btn-dark", () => (i < 4 ? ask(i + 1, total) : result(total)));
-      next.append(el("p", { textContent: line }), on);
-      on.focus({ preventScroll: true });
-    },
-  }));
-  scene(el("p", { className: "count", textContent: `Question ${i + 1} of 5` }), el("h1", { textContent: q }), el("div", { className: "picks" }, ...picks), next);
-}
-/* With a real partner, both answer in their own time. An answer shows once the other has picked too. */
-const QUESTIONS = [0, 1, 2, 3, 4];
-const tally = (r) => {
-  const both = QUESTIONS.filter((q) => shared.mine[`${r}.${q}`] !== undefined && Number.isInteger(shared.theirs[`${r}.${q}`]));
-  return { left: QUESTIONS.filter((q) => shared.mine[`${r}.${q}`] === undefined), both: both.length, score: both.filter((q) => shared.mine[`${r}.${q}`] === shared.theirs[`${r}.${q}`]).length };
-};
-function sharedStart() {
-  const all = ROUNDS.map((_, r) => tally(r)), at = all.findIndex((t) => t.left.length);
-  const lines = all.flatMap((t, r) => (t.left.length ? [] : [el("span", { textContent: `Round ${r + 1}: ${t.both === 5 ? `${t.score}/5` : `waiting for ${yours().n}`}` })]));
-  if (at >= 0) round = at;
-  scene(
-    el("h1", { textContent: "Same Brain" }),
-    el("p", { textContent: at < 0 ? "You’ve answered every question." : `Five quick questions. You and ${yours().n} both answer, each in your own time. How many will match?` }),
-    ...(lines.length ? [el("p", { className: "tally" }, ...lines)] : []),
-    ...(at < 0 ? [] : [button(all[at].left.length < 5 ? "Carry on" : "Start", "btn-dark btn-cta", () => ask(tally(at).left[0] ?? 0, 0))]),
-  );
-}
-async function sharedPick(i, n, options, picked, picks, next) {
-  const key = `${round}.${i}`, me = home.me, you = other(me);
-  try {
-    await call("coo_answer", { p_round: round, p_question: i, p_pick: n });
-    await sync();
-  } catch (err) {
-    picked.classList.remove("mine");
-    picks.forEach((p) => { p.disabled = false; });
-    toast(err.message);
-    return;
-  }
-  if (!next.isConnected) return;
-  const theirs = shared.theirs[key], known = Number.isInteger(theirs), match = theirs === n;
-  say($("said-" + me), home[me].n, word(options[n]), match);
-  if (known) {
-    await wait(calm.matches ? 0 : 700);
-    if (!next.isConnected) return;
-    say($("said-" + you), home[you].n, word(options[theirs]), match);
-  }
-  const line = match ? "Same brain!" : known ? "Not this time" : `${yours().n} hasn’t answered yet`;
-  const t = tally(round), on = button(t.left.length ? "Next" : t.both === 5 ? "See our score" : "Finish", "btn-dark", () => {
-    if (t.left.length) ask(t.left[0], 0);
-    else if (t.both === 5) result(t.score);
-    else { startScreen(); toast(`Your answers are in. We’ll show the score when ${yours().n} has played.`); }
-  });
-  next.append(el("p", { textContent: line }), on);
-  $("live").textContent = line;
-  on.focus({ preventScroll: true });
-}
-function result(score) {
-  did("game");
-  const line = score === 5 ? "One brain, two cities." : score >= 3 ? "Nearly the same brain." : score ? "Opposites attract." : "You two need a longer call tonight.";
-  $("view-play").classList.toggle("asking", score < 3); // matching thoughts appear for a good score
-  scene(
-    el("p", { className: "count", textContent: `${mine().n} and ${yours().n}` }), el("p", { className: "score", textContent: `${score}/5` }), el("h1", { textContent: line }),
-    button(live ? "Back to the rounds" : "Play another round", "btn-dark btn-cta", () => { if (!live) round = (round + 1) % ROUNDS.length; startScreen(); }),
-  );
-  $("live").textContent = `${score} out of 5. ${line}`;
-}
 
 /* ---------- Letters ---------- */
 const lettersFor = (k) => (live ? shared.letters.filter((l) => l.kind === k) : [{ body: LETTERS[k] }]);
@@ -501,79 +401,145 @@ function settingsNote(text, good) {
   $("settings-problem").classList.toggle("good", Boolean(good));
 }
 function fillSettings() {
-  const f = settings.elements;
+  const f = settings.elements, sex = live ? null : home.about.sex;
+  if (!live) $("pref-pics").replaceChildren(...Object.keys(PICS).filter((k) => /^[wm]\d$/.test(k) && (!sex || sex === "o" || k[0] === sex)).map((k) => {
+    const label = choice("pic", k, false, el("img", { src: `./assets/art/pic-${k}.webp`, alt: PICS[k][1], width: 320, height: 320 }));
+    label.querySelector("span").style.setProperty("--tone", PICS[k][0]);
+    return label;
+  }));
+  $("pref-pics").classList.toggle("eight", $("pref-pics").children.length > 4);
   f.name.value = mine().n;
   f.born.picker.set(home.born ?? "");
   f.city.value = mine().c;
-  f.partner.value = yours().n;
-  f.partnerCity.value = yours().c;
   f.date.picker.set(home.d ? dayText(new Date(home.d)) : "");
+  newPhoto = live ? null : home.about.photo;
+  paintOwnPic();
+  if (!live) {
+    const now = newPhoto ? "own" : home.about.pic;
+    for (const r of settings.querySelectorAll("[name=pic]")) r.checked = r.value === now;
+    for (const r of settings.querySelectorAll("[name=miss]")) r.checked = home.about.misses.includes(r.value);
+  }
+  $("pref-my-face").replaceChildren(face(home.me));
+  $("pref-their-face").replaceChildren(face(other(home.me)));
+  $("pref-them").textContent = yours().n;
+  const d = live ? null : demo();
+  $("pref-their-city").textContent = yours().c;
+  $("pref-job").textContent = d ? `${d.job}, ${d.age}` : shared.joined ? "" : "Hasn’t joined yet";
+  $("pref-says").textContent = d?.says ?? "";
+  $("pref-loves").replaceChildren(...Object.entries(d?.loves ?? {}).map(([k, t]) => el("li", {}, icon(k), t)));
   settingsNote("");
-  f.partner.disabled = f.partnerCity.disabled = live && shared.joined; // once they join, their details are theirs
   resetLabel(false);
+  showSettings(false);
 }
-function resetLabel(sure) {
+// The parts of Settings that answer back as you change things.
+function showSettings(changed) {
+  const f = settings.elements, days = f.date.value ? daysTo(f.date.value) : null, km = Object.hasOwn(CITIES, f.city.value) ? distance(f.city.value, yours().c) : null;
+  $("settings-save").hidden = !changed;
+  $("pref-days").textContent = days === null ? "One day soon" : days > 0 ? `${plural(days, "day")} to go` : days === 0 ? "Today!" : "Pick a new day";
+  $("pref-km").textContent = km === null ? "" : km ? `${f.city.value} to ${yours().c} is ${km.toLocaleString("en-IN")} km. Kabu knows the way.` : "You’re in the same city. Lucky you two.";
+  if (live) return;
+  const pic = settings.querySelector("[name=pic]:checked")?.value, big = $("pref-my-face").querySelector("img");
+  if (pic && big) { big.src = pic === "own" ? newPhoto : `./assets/art/pic-${pic}.webp`; $("pref-my-face").firstChild.style.setProperty("--tone", PICS[pic]?.[0] ?? "#fff"); }
+  if (!changed) $("pref-kabu").textContent = home.about.misses.length ? MISSES[home.about.misses.at(-1)][1] : "Pick as many as you like.";
+}
+function resetLabel(sure) { // only for real accounts
   $("reset").dataset.sure = sure ? "1" : "";
-  $("reset").textContent = live ? (sure ? "Yes, delete it" : "Delete account") : sure ? "Yes, clear everything" : "Start over";
+  $("reset").textContent = sure ? "Yes, delete it" : "Delete account";
 }
-settings.addEventListener("input", () => settingsNote(""));
+// Your own photo sits beside the ready-made pictures, as one more choice.
+let newPhoto = null;
+function paintOwnPic() {
+  settings.querySelector("[name=pic][value=own]")?.closest("label").remove();
+  if (newPhoto) $("pref-pics").prepend(choice("pic", "own", false, el("img", { src: newPhoto, alt: "Your own photo" })));
+  $("pref-pics").style.setProperty("--n", Math.min($("pref-pics").children.length, 5));
+}
+$("pref-file").addEventListener("change", async (e) => {
+  e.stopPropagation();
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try { newPhoto = await shrink(file, 360); } catch { toast("That photo didn’t open. Please try another one.", "cry"); return; }
+  paintOwnPic();
+  settings.querySelector("[name=pic][value=own]").checked = true;
+  settingsNote("");
+  showSettings(true);
+});
+for (const how of ["input", "change"]) settings.addEventListener(how, (e) => { if (!e.target.name) return; settingsNote(""); showSettings(true);
+  if (e.target.name === "miss") $("pref-kabu").textContent = e.target.checked ? MISSES[e.target.value][1] : "Okay, forgotten. I remember everything, though."; });
 settings.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = settings.elements, old = home.d ? dayText(new Date(home.d)) : "";
   $("settings-problem").classList.remove("good");
-  const names = live ? ["name", "partner"] : ["name", "born", "partner"];
+  const names = live ? ["name"] : ["name", "born"];
   if (f.date.value && f.date.value !== old) names.push("date");
   if (!check(settings, names, $("settings-problem"))) return;
   if (live) {
     const saved = await trying(settings.querySelector("[type=submit]"), settingsNote, async () => {
       await call("coo_save", {
-        p_name: f.name.value.trim(), p_city: f.city.value, p_partner: f.partner.value.trim(), p_partner_city: f.partnerCity.value,
+        p_name: f.name.value.trim(), p_city: f.city.value, p_partner: yours().n, p_partner_city: yours().c,
         p_meet: f.date.value ? evening(f.date.value) : null,
       });
       await sync();
     });
-    if (saved) settingsNote("Saved.", true);
+    if (saved) { fillSettings(); toast("All saved"); }
     return;
   }
   home = cleanHome({
-    [home.me]: { n: f.name.value, c: f.city.value }, [other(home.me)]: { n: f.partner.value, c: f.partnerCity.value },
-    d: f.date.value ? evening(f.date.value) : null, me: home.me, born: f.born.value, about: home.about, life: home.life,
+    [home.me]: { n: f.name.value, c: f.city.value }, [other(home.me)]: yours(),
+    d: f.date.value ? evening(f.date.value) : null, me: home.me, born: f.born.value, life: home.life,
+    about: (() => {
+      const pic = settings.querySelector("[name=pic]:checked")?.value, misses = [...settings.querySelectorAll("[name=miss]:checked")].map((m) => m.value);
+      return { ...home.about, pic: pic && pic !== "own" ? pic : home.about.pic, photo: pic === "own" ? newPhoto : null, miss: misses[0] ?? null, misses };
+    })(),
   });
   write(HOME_KEY, home);
   paint();
-  settingsNote("Saved.", true);
+  fillSettings();
+  toast("All saved");
 });
-$("reset").onclick = async () => {
-  if (!$("reset").dataset.sure) { // ask once before clearing
+$("reset").onclick = async () => { // deleting a real account, asked once
+  if (!$("reset").dataset.sure) {
     resetLabel(true);
-    settingsNote(live ? "This deletes your account, your coos and your letters for good. Your partner keeps theirs." : "This removes your details and letters from this browser.");
+    settingsNote("This deletes your account, your messages and your letters for good. Your partner keeps theirs.");
     return;
   }
-  if (live) {
-    if (await trying($("reset"), settingsNote, () => call("coo_delete_me"))) leave();
-    return;
-  }
+  if (await trying($("reset"), settingsNote, () => call("coo_delete_me"))) leave();
+};
+$("logout").onclick = () => { // always ask first
+  $("leaving-text").textContent = live ? `Kabu will miss you. Your home with ${yours().n} will be here when you log in again.` : `Kabu will miss you. This demo home with ${yours().n} will be cleared from this browser.`;
+  $("leaving").showModal();
+};
+$("leaving").onclick = (e) => { if (e.target === $("leaving")) $("leaving").close(); };
+$("leave-now").onclick = () => {
+  if (live) { leave(); return; }
   for (const k of [HOME_KEY, SENT_KEY]) try { localStorage.removeItem(k); } catch { /* nothing saved */ }
+  forgetGames();
+  Movie.forget();
   home = undefined;
-  beginOnboarding();
+  location.href = "./index.html";
 };
 
 async function leave() {
+  Movie.forget();
   live = false;
   remember(false);
   try { localStorage.removeItem(SEEN_KEY); } catch { /* nothing saved */ }
   await db.auth.signOut({ scope: "local" }).catch(() => {});
   location.replace("./index.html");
 }
-$("logout").onclick = leave;
+$("arena-back").onclick = () => { go("play"); $("deck").querySelector(".play-go").focus({ preventScroll: true }); };
 
 /* ---------- A real couple’s shared home ---------- */
 let toastTimer, syncing = Promise.resolve(), rev = null, misses = 0;
-function toast(text) {
+function toast(text, mood = "love") { // a little note from Kabu: quick for a word, longer for a sentence
   clearTimeout(toastTimer);
-  $("toast").textContent = text;
-  $("toast").hidden = false;
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4500);
+  const box = $("toast"), stay = Math.min(3600, 900 + text.length * 45);
+  box.replaceChildren(el("img", { src: `./assets/art/react-${mood}.webp`, alt: "" }), text);
+  box.classList.remove("off");
+  box.hidden = true;
+  void box.offsetWidth; // restart the entrance
+  box.hidden = false;
+  toastTimer = setTimeout(() => { box.classList.add("off"); toastTimer = setTimeout(() => { box.hidden = true; }, 200); }, stay);
 }
 function clockText(at) {
   const d = new Date(at), today = d.toDateString() === new Date().toDateString();
@@ -593,17 +559,17 @@ async function fetchHome() {
   const next = { [h.side]: who(h.me), [other(h.side)]: who(h.you), d: h.meet, me: h.side };
   rev = data.rev;
   shared = h;
+  Movie.connect(); // once you are both in
   if (first) { home = cleanHome(next); enter(); news(); return; }
   const changed = JSON.stringify([next.a, next.b, next.d]) !== JSON.stringify([home.a, home.b, home.d]) || old.joined !== h.joined;
   if (changed) {
-    const playing = $("view-play").classList.contains("asking") || $("game").querySelector(".score");
     Object.assign(home, next);
-    paint(Boolean(playing));
+    paint();
     if (view === "settings" && !settings.contains(document.activeElement)) fillSettings();
     if (!old.joined && h.joined) toast(`${yours().n} is here!`);
   } else {
     if (JSON.stringify([old.letters, old.written]) !== JSON.stringify([h.letters, h.written])) drawPile();
-    if (JSON.stringify([old.mine, old.theirs]) !== JSON.stringify([h.mine, h.theirs]) && !$("view-play").classList.contains("asking") && !$("game").querySelector(".score")) startScreen();
+    if (JSON.stringify([old.mine, old.theirs]) !== JSON.stringify([h.mine, h.theirs])) brainNews();
   }
   if (old.coos.length !== h.coos.length || old.coos.at(-1)?.id !== h.coos.at(-1)?.id) paintTalk();
   arrive();
@@ -631,7 +597,7 @@ async function openShared() {
 $("retry").onclick = openShared;
 async function keepUp() {
   if (!live || !home || document.hidden) return;
-  try { await sync(); misses = 0; } catch { if (++misses === 3) toast("You’re offline. We’ll catch up when you’re back."); }
+  try { await sync(); misses = 0; } catch { if (++misses === 3) toast("You’re offline. We’ll catch up when you’re back.", "cry"); }
 }
 
 /* ---------- Start ---------- */
@@ -641,13 +607,15 @@ const choice = (name, value, on, ...kids) => {
   return el("label", {}, input, el("span", {}, ...kids));
 };
 $("sexes").append(...Object.entries(SEXES).map(([k, t]) => choice("sex", k, false, t)));
-$("misses").append(...Object.entries(MISSES).map(([k, [t]]) => choice("miss", k, false, t)));
+$("misses").append(...Object.entries(MISSES).slice(0, 4).map(([k, [t]]) => choice("miss", k, false, t)));
+$("pref-misses").append(...Object.entries(MISSES).map(([k, [t]]) => { const label = choice("miss", k, false, t); label.firstChild.type = "checkbox"; return label; }));
 $("kinds").append(...Object.entries(KINDS).map(([k, when]) => choice("kind", k, k === "heart", el("img", { src: `./assets/art/letter-${k}.webp`, alt: "" }), when)));
 initHome();
+Movie.init();
 $("dots").append(...steps.map(() => el("li")));
 for (const f of [startForm, settings]) {
   cityPicker(f.elements.city, "Pune");
-  cityPicker(f.elements.partnerCity, "Bengaluru");
+  if (f === startForm) cityPicker(f.elements.partnerCity, "Bengaluru");
 }
 collapse(read(SIDE_KEY) === true);
 function openGuest() {
