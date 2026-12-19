@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f5f3ef">
   <link rel="icon" type="image/png" href="./assets/art/favicon.png">
   <link rel="preload" href="./assets/fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=17">
+  <link rel="stylesheet" href="./style.css?v=35">
 </head>
 <body>
   <nav class="nav" aria-label="Main">
@@ -27,7 +27,7 @@
     <img class="city-right" src="./assets/art/city-right.svg" alt="" width="2140" height="1048">
   </div>
   <main class="page how">
-    <h1>Stay close in three steps</h1>
+    <h1><span class="w" style="--i:0">Stay</span> <span class="w" style="--i:1">close</span> <span class="w" style="--i:2">in</span> <span class="w" style="--i:3">three</span> <span class="w" style="--i:4">steps</span></h1>
     <div class="track">
       <svg class="sash" viewBox="0 0 1600 800" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="sash" gradientUnits="userSpaceOnUse" x1="0" x2="1600" y1="0" y2="0"><stop offset=".1" stop-color="#ffa126"/><stop offset=".5" stop-color="#ff8466"/><stop offset=".85" stop-color="#ff6fa8"/></linearGradient></defs><path stroke="url(#sash)" vector-effect="non-scaling-stroke" d="M-60 180C120 180 200 620 420 560S620 200 800 260S1010 640 1190 560S1420 180 1660 260"/></svg>
       <ol class="steps">
@@ -36,7 +36,8 @@
         <li><img class="pic" src="./assets/art/coo.webp?v=2" alt="A man smiling as a letter reaches his phone" width="1400" height="933"><h2>Send a coo</h2><p>Say “I’m thinking of you” in one tap.</p></li>
       </ol>
     </div>
-    <a class="btn btn-dark btn-cta" href="./app.html">Enter as a guest</a>
+    <div class="ctas"><a class="btn btn-dark btn-cta" href="./app.html">Enter as a guest<span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3M4 3h5v5"/></svg></span></a><a class="btn btn-light btn-cta" href="./signup.html">Sign up or log in</a></div>
   </main>
+  <script src="./buttons.js?v=2" defer></script>
 </body>
 </html>

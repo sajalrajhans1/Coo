@@ -5,7 +5,6 @@ button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
 figure,fieldset{margin:0;padding:0;border:0;min-width:0}
 .btn{border:0;cursor:pointer}
 .btn-quiet{background:#eeeaf0;color:var(--ink)}
-.btn-quiet:hover{background:#e3dde6}
 .nav{background:rgb(255 255 255/.94)}
 .nav .account{grid-column:3}
 .tabs{display:flex;gap:.25rem}

@@ -1,4 +1,5 @@
 @font-face{font-family:"Nunito";src:url("./assets/fonts/nunito.woff2") format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("./assets/fonts/fraunces-italic.woff2") format("woff2");font-style:italic;font-weight:560;font-display:swap}
 @font-face{font-family:"Inter";src:url("./assets/fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
 
 :root{
@@ -35,12 +36,24 @@ img{display:block;max-width:100%}
 .nav a:not(.brand,.btn):hover{background:rgb(43 33 48/.06)}
 .nav a[aria-current]{background:rgb(43 33 48/.08)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.25rem;border-radius:999px;font:600 .9375rem/1 var(--body);letter-spacing:-.011em;text-decoration:none;white-space:nowrap;transition:background-color .2s,transform .2s}
-.btn:active{transform:scale(.98)}
+/* Buttons: on hover a new colour pours in from where the pointer enters (see buttons.js). Only the radius is animated,
+   so the starting point can move without sliding. Keyboard focus fills from below. */
+@property --r{syntax:"<percentage>";inherits:false;initial-value:0%}
+.btn{--fill:var(--ink);--on:var(--white);position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.25rem;border-radius:999px;font:600 .9375rem/1 var(--body);letter-spacing:-.011em;text-decoration:none;white-space:nowrap;transition:color .5s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
+.btn::before{content:"";position:absolute;z-index:-1;inset:-1px;background:var(--fill);clip-path:circle(var(--r) at var(--x,50%) var(--y,120%));transition:--r .6s cubic-bezier(.22,1,.36,1)}
+.btn:focus-visible:not(:disabled){color:var(--on)}
+.btn:focus-visible:not(:disabled)::before{--r:150%}
+.btn:active:not(:disabled){transform:scale(.96)}
 .btn-warm{background:var(--marigold);color:var(--ink)}
-.btn-warm:hover{background:var(--marigold-deep)}
-.btn-dark{background:var(--ink);color:var(--white)}
-.btn-dark:hover{background:#403147}
+.btn-dark{--fill:var(--marigold);--on:var(--ink);background:var(--ink);color:var(--white)}
+.arrow{margin-left:.5em;width:.8em;height:.8em;overflow:hidden}
+.arrow svg{display:block;width:100%;height:100%}
+@media (hover:hover){
+  .btn:hover:not(:disabled){color:var(--on)}
+  .btn:hover:not(:disabled)::before{--r:150%}
+  .btn:hover .arrow svg{animation:away 1s cubic-bezier(.22,1,.36,1) infinite}
+}
+@keyframes away{0%{opacity:1;transform:none}40%{opacity:0;transform:translate(.7em,-.7em)}41%{opacity:0;transform:translate(-.7em,.7em)}to{opacity:1;transform:none}}
 .btn-big{min-height:58px;padding:0 32px;font-size:1.0625rem}
 
 /* Landing: exactly one screen. People, ribbon and text share one stage, so they scale together on any monitor. */
@@ -68,28 +81,43 @@ img{display:block;max-width:100%}
 .shade{animation:appear .7s 1.7s ease-out both}
 .man{animation:settle 1s .65s var(--ease) both}
 .woman{animation:settle 1s 1.2s var(--ease) both}
-.hero>*{animation:settle 1.1s .2s var(--ease) both}
-.hero>.tag,.hero>.sub{animation-delay:.35s}
-.hero>.ctas{animation-delay:.5s}
+.hero>.sub,.hero>.ctas{animation:settle 1.1s var(--ease) both}
+/* Headlines arrive one word at a time; the little buildings pop up last. */
+.w{display:inline-block;transform-origin:0 100%;animation:word .85s calc(var(--from,.15s) + var(--i)*var(--step,.1s)) var(--ease) both}
+@keyframes word{from{opacity:0;transform:translateY(.5em) rotate(4deg);filter:blur(6px)}}
+.ico.cities{animation:pop .6s 1.05s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes pop{from{scale:0}}
+.hero>.sub{animation-delay:.75s}
+.hero>.ctas{animation-delay:.95s}
 @keyframes run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes settle{from{opacity:0;translate:0 14px}}
 @keyframes appear{from{opacity:0}}
 
-.hero{position:absolute;z-index:2;left:50%;top:20.5%;translate:-50% 0;width:max-content;max-width:94vw;text-align:center;display:grid;justify-items:center}
-.hero h1{font:800 10cqw/.78 var(--display);letter-spacing:-.03em;padding-right:.03em}
-.hero .tag{margin-top:1.25cqw;font:800 max(1.375rem,1.65cqw)/1.2 var(--display);letter-spacing:-.015em}
-.hero .sub{margin-top:.15cqw;font-size:max(1rem,.9cqw);line-height:1.5;color:var(--ink-soft)}
-.ctas{display:flex;justify-content:center;gap:.75rem;margin-top:2.9cqw}
-.hero .btn{min-height:3rem;padding:0 1.25rem;font-size:.9375rem}
-.btn-light{background:var(--white);color:var(--ink)}
-.btn-light:hover{background:#efe9f1}
+.hero{position:absolute;z-index:2;left:50%;top:16%;translate:-50% 0;width:max-content;max-width:94vw;text-align:center;display:grid;justify-items:center}
+.hero h1{font:800 5.6cqw/1.02 var(--display);letter-spacing:-.035em}
+.hero h1 .soft{display:block;font:italic 560 1.1em/.95 "Fraunces",Georgia,serif;letter-spacing:-.015em}
+.hero h1 .bold{display:block;white-space:nowrap}
+.hero .soft{white-space:nowrap}
+/* The cities sit on the "s" like a crown. */
+.perch{position:relative;display:inline-block}
+.ico{position:absolute;width:auto;max-width:none}
+.ico.cities{height:.54em;left:50%;bottom:.64em;transform:translateX(-44%) rotate(9deg);transform-origin:50% 100%}
+.ico img{height:100%;width:auto;max-width:none}
+/* Someone is always home: the lights go off and on, a window or two at a time. */
+.cities i{position:absolute;width:11.73%;height:14.15%;border-radius:29%/26%;background:#6b3d52;opacity:0;animation:lights 8s linear infinite}
+@keyframes lights{0%,52%{opacity:0}55%,82%{opacity:1}85%,100%{opacity:0}}
+.hero .sub{margin-top:.3cqw;font-size:max(1.0625rem,1.15cqw);line-height:1.5;color:var(--ink-soft)}
+.ctas{display:flex;justify-content:center;gap:.625rem}
+.hero .ctas{margin-top:2.3cqw}
+.hero .btn{min-height:3rem;padding:0 1.125rem;font-size:.9rem}
+.btn-light{--fill:var(--pink);--on:var(--ink);background:var(--white);color:var(--ink)}
 
 /* Simple pages */
 .page{min-height:100vh;min-height:100dvh;width:min(67.5rem,calc(100% - 2*var(--gap)));margin:auto;padding:calc(var(--nav-h) + 3*var(--gap)) 0 calc(2*var(--gap));display:grid;align-items:center}
 h1{text-wrap:balance}
 .page h1{font:800 clamp(2rem,3.4vw,3rem)/1.1 var(--display);letter-spacing:-.025em}
 .page p{color:var(--ink-soft);text-wrap:pretty}
-.btn-cta{min-height:3.25rem;padding:0 1.875rem;font-size:1.0625rem}
+.btn-cta{min-height:3.25rem;padding:0 1.5rem;font-size:1rem}
 body>.city{position:fixed;z-index:-1;--w:min(100vw,130dvh);opacity:.45}
 body>.city .city-left{mask-image:linear-gradient(to left,transparent,#000 30%)}
 body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)}
@@ -100,7 +128,7 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
 .about{grid-template-columns:1.15fr 1fr;gap:clamp(32px,6vw,6rem)}
 .story{display:grid;gap:1.125rem;max-width:30rem;font-size:1.125rem}
 .story h1{margin-bottom:.375rem}
-.story .btn{justify-self:start;margin-top:.75rem}
+.story .ctas{justify-content:flex-start;flex-wrap:wrap;margin-top:.75rem}
 
 /* The ribbon runs behind the three pictures and joins them up */
 .how{--col-gap:clamp(24px,3.5vw,3.5rem);--col:calc((min(67.5rem,100vw - 2*var(--gap)) - 2*var(--col-gap))/3);align-content:center;justify-items:center;text-align:center;gap:clamp(28px,4.5vh,3.5rem)}
@@ -115,11 +143,12 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
 /* The same soft entrance on the inner pages: the ribbon sweeps across and the content follows it. */
 .sash{animation:sweep 1.5s .15s cubic-bezier(.5,.1,.3,1) both}
 @keyframes sweep{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% 0 -20% 0)}}
-.page>h1,.story>*,.about>.pic,.steps>li,.how>.btn{animation:settle 1s var(--ease) both}
+.story>:not(h1),.about>.pic,.steps>li,.how>.ctas{animation:settle 1s var(--ease) both}
 .about>.pic{animation-delay:.3s}
-.story>:nth-child(1){animation-delay:.5s}.story>:nth-child(2){animation-delay:.62s}.story>:nth-child(3){animation-delay:.74s}.story>:nth-child(4){animation-delay:.86s}.story>:nth-child(5){animation-delay:1s}
+.story h1{--from:.35s;--step:.07s}
+.story>:nth-child(2){animation-delay:.85s}.story>:nth-child(3){animation-delay:.98s}.story>:nth-child(4){animation-delay:1.11s}.story>:nth-child(5){animation-delay:1.28s}
 .steps>li:nth-child(1){animation-delay:.35s}.steps>li:nth-child(2){animation-delay:.6s}.steps>li:nth-child(3){animation-delay:.85s}
-.how>.btn{animation-delay:1.1s}
+.how>.ctas{animation-delay:1.1s}
 
 /* Sign up and log in: half picture, half words */
 .beta{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100dvh}
@@ -159,6 +188,8 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
   .about,.steps{grid-template-columns:1fr}
   .steps{gap:40px}.steps .pic{width:min(100%,20rem);margin:auto}
   .sash{display:none}
+  .page .ctas{flex-wrap:nowrap;gap:.5rem}
+  .page .btn-cta{min-height:3rem;padding:0 1rem;font-size:.9rem}
   .about .pic{width:min(100%,20rem)}
   .page{align-content:start}
 }
@@ -178,11 +209,12 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
   .woman{left:51%;top:63.5%;width:38.4%}
   .landing .city,body>.city{--w:170vw}
   .landing .city-left,body>.city .city-left{left:-35vw}.landing .city-right,body>.city .city-right{right:-35vw}
-  .hero{top:37.4%}
-  .hero h1{font-size:18cqw}
-  .hero .tag{margin-top:3cqw}
-  .hero .sub{margin-top:.4cqw;color:var(--ink)}
-  .ctas{margin-top:6cqw;gap:.5rem}
+  .hero{top:38.6%}
+  .hero h1{font-size:10cqw}
+  .ico{filter:drop-shadow(1.5px 0 0 var(--paper)) drop-shadow(-1.5px 0 0 var(--paper)) drop-shadow(0 1.5px 0 var(--paper)) drop-shadow(0 -1.5px 0 var(--paper))}
+    .hero .sub{margin-top:.8cqw;color:var(--ink)}
+  .ctas{gap:.5rem}
+  .hero .ctas{margin-top:4cqw}
   .hero .btn{padding:0 1.0625rem}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}@view-transition{navigation:none}}
