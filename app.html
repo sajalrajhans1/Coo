@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Our Home | Coo</title>
+  <meta name="description" content="A private little place for two people in two cities.">
+  <meta name="theme-color" content="#f5f4ef">
+  <link rel="icon" type="image/png" href="./assets/art/favicon.png">
+  <link rel="stylesheet" href="./style.css?v=17">
+  <link rel="stylesheet" href="./app.css?v=12">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="./index.html"><img src="./assets/art/logo.webp" alt="" width="40" height="40">Coo</a>
+    <nav class="tabs" aria-label="Coo">
+      <button type="button" data-tab="home">Home</button>
+      <button type="button" data-tab="play">Same Brain</button>
+      <button type="button" data-tab="letters">Letters</button>
+    </nav>
+    <div class="account"><button class="btn btn-warm" id="edit" type="button">Make it yours</button></div>
+  </header>
+
+  <main id="app">
+    <section class="view-page home" id="view-home">
+      <svg class="trail" id="trail" aria-hidden="true" fill="none"><defs><linearGradient id="trail-g"><stop stop-color="#ffa126"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs><path stroke="url(#trail-g)"/></svg>
+      <div class="rooms">
+        <figure class="room" id="room-a">
+          <img src="./assets/art/room-him.webp" alt="A man on his bed, smiling at his phone" width="1298" height="1237">
+          <p class="bubble" hidden></p>
+          <figcaption><h2></h2><p class="place"></p></figcaption>
+        </figure>
+        <div class="until">
+          <p class="lead" id="lead"></p>
+          <h1 id="days"></h1>
+          <p class="clock" id="clock"></p>
+          <p class="facts" id="facts"></p>
+          <p class="sample" id="sample">You’re trying a sample couple</p>
+        </div>
+        <figure class="room" id="room-b">
+          <img src="./assets/art/room-her.webp" alt="A woman on a floor cushion, smiling at her phone" width="1358" height="1276">
+          <p class="bubble" hidden></p>
+          <figcaption><h2></h2><p class="place"></p></figcaption>
+        </figure>
+      </div>
+      <img class="flying" id="flying" src="./assets/art/letter.webp" alt="" width="238" height="188" hidden>
+      <form class="composer" id="composer">
+        <fieldset><legend class="sr">What should it say?</legend><div class="notes" id="notes"></div></fieldset>
+        <button class="btn btn-dark" id="send">Send a coo</button>
+      </form>
+    </section>
+
+    <section class="view-page play" id="view-play" hidden>
+      <figure class="thinker him"><img class="thought" src="./assets/art/thought-him.webp" alt="" width="357" height="344"><p class="bubble" id="said-a" hidden></p><img class="face" src="./assets/art/think-him.webp" alt="" width="506" height="772"></figure>
+      <figure class="thinker her"><img class="thought" src="./assets/art/thought-her.webp" alt="" width="357" height="344"><p class="bubble" id="said-b" hidden></p><img class="face" src="./assets/art/think-her.webp" alt="" width="514" height="715"></figure>
+      <div class="game" id="game"></div>
+    </section>
+
+    <section class="view-page letters" id="view-letters" hidden>
+      <div class="letters-in">
+        <h1>Open when…</h1>
+        <p class="intro" id="letters-intro"></p>
+        <div class="pile" id="pile"></div>
+        <button class="btn btn-dark btn-cta" id="write" type="button"></button>
+      </div>
+    </section>
+    <p class="sr" id="live" role="status"></p>
+  </main>
+
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form method="dialog" id="setup-form">
+      <h2 id="setup-title">Make it yours</h2>
+      <div class="pair">
+        <label>Your name<input name="an" maxlength="20" required autocomplete="off"></label>
+        <label>Your city<select name="ac"></select></label>
+        <label>Their name<input name="bn" maxlength="20" required autocomplete="off"></label>
+        <label>Their city<select name="bc"></select></label>
+      </div>
+      <label>When will you meet next?<input name="d" type="datetime-local" required></label>
+      <p class="hint">Saved only in this browser.</p>
+      <div class="row"><button class="btn btn-quiet" type="button" data-close>Cancel</button><button class="btn btn-dark" type="submit">Save our home</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="share" aria-labelledby="share-title">
+    <h2 id="share-title"></h2>
+    <p id="share-text"></p>
+    <div class="row"><button class="btn btn-quiet" type="button" id="copy">Copy link</button><a class="btn btn-dark" id="whatsapp" target="_blank" rel="noopener">Send on WhatsApp</a></div>
+    <button class="close" type="button" data-close>Close</button>
+  </dialog>
+
+  <dialog id="reader" aria-labelledby="reader-title">
+    <img id="reader-seal" alt="" width="422" height="317">
+    <h2 id="reader-title"></h2>
+    <p class="letter-text" id="reader-text"></p>
+    <p class="signed" id="reader-from"></p>
+    <button class="close" type="button" data-close>Close</button>
+  </dialog>
+
+  <dialog id="writer" aria-labelledby="writer-title">
+    <form id="writer-form">
+      <h2 id="writer-title"></h2>
+      <fieldset><legend>Open when…</legend><div class="kinds" id="kinds"></div></fieldset>
+      <label>Your letter<textarea name="text" rows="6" maxlength="400" required placeholder="Start with something only you would say."></textarea></label>
+      <div class="row"><button class="btn btn-quiet" type="button" data-close>Cancel</button><button class="btn btn-dark" type="submit">Seal it</button></div>
+    </form>
+  </dialog>
+  <script src="./app.js?v=10" defer></script>
+</body>
+</html>

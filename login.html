@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in to Coo</title>
+  <meta name="description" content="Coo is in beta. Ask for an invite or look around as a guest.">
+  <meta name="theme-color" content="#f5f4ef">
+  <link rel="icon" type="image/png" href="./assets/art/favicon.png">
+  <link rel="stylesheet" href="./style.css?v=17">
+</head>
+<body>
+  <main class="beta">
+    <section class="window">
+      <img class="view" src="./assets/art/login.webp" alt="" width="2000" height="2000">
+      <a class="home-pill" href="./index.html"><img src="./assets/art/logo.webp" alt="" width="40" height="40">Coo</a>
+      <p class="line">Every day,<br>a little closer.</p>
+    </section>
+    <section class="ask">
+      <h1>Log in opens soon</h1>
+      <p>Coo is in beta, so sign up and log in aren’t open yet. Leave your email and we’ll invite you when they are.</p>
+      <form id="invite" novalidate>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required aria-describedby="invite-note">
+        <button class="btn btn-dark" type="submit">Ask for an invite</button>
+        <p id="invite-note" role="status">We’ll only use it for your invite.</p>
+      </form>
+      <p class="or"><span>or</span></p>
+      <a class="btn btn-warm" href="./app.html">Enter as a guest</a>
+      <p class="why">See what Coo is all about. No account needed.</p>
+    </section>
+  </main>
+  <script src="./invite.js?v=1" defer></script>
+</body>
+</html>
