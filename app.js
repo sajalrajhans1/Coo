@@ -7,26 +7,22 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 const HOME_KEY = "coo.home.v2", SENT_KEY = "coo.sent.v2", SIDE_KEY = "coo.side.v2", SEEN_KEY = "coo.seen.v2";
-const NOTES = ["Thinking of you", "I miss you", "Did you eat?", "Good night"];
 // Demo partners for guests: a man meets Ananya, a woman meets Arjun, anyone else meets Noor.
-// replies follow NOTES in order. picks are their Same Brain answers, round by round.
+// picks are their Same Brain answers, round by round.
 const DEMOS = {
   m: {
     name: "Ananya", age: 23, them: "her", pic: "ananya", job: "Design intern",
     says: "I’ll be ready in five minutes. Okay, ten.", loves: { coffee: "Filter coffee", mic: "Voice notes", music: "Old Bollywood" },
-    replies: ["I was about to send you a voice note!", "Miss you more. I’m not arguing about this", "Does coffee count?", "Good night. Okay, five more minutes"],
     picks: [[1, 1, 1, 2, 0], [0, 1, 0, 2, 2], [0, 1, 0, 0, 2]],
   },
   w: {
     name: "Arjun", age: 24, them: "him", pic: "arjun", job: "Software engineer",
     says: "“Did you eat?” is how I say I love you.", loves: { coffee: "Cutting chai", laugh: "Terrible jokes", "train-front": "Night trains" },
-    replies: ["Stop it, I’m smiling in a meeting", "Miss you too. I checked the train times again", "Yes! Now tell me you did", "Good night. Charge your phone, please"],
     picks: [[2, 0, 1, 2, 1], [1, 1, 0, 0, 1], [0, 0, 2, 1, 1]],
   },
   o: {
     name: "Noor", age: 23, them: "them", pic: "noor", job: "Master’s student",
     says: "I’ll send you one photo of the sky every day.", loves: { "cloud-rain": "Rainy days", camera: "Film cameras", utensils: "Second dinners" },
-    replies: ["I was just taking a photo of the sky for you", "Miss you too. Go to your window, I’m at mine", "Twice. No regrets", "Good night. Dream of somewhere rainy"],
     picks: [[1, 2, 2, 2, 0], [0, 2, 1, 1, 0], [1, 1, 1, 2, 2]],
   },
 };
@@ -92,7 +88,7 @@ function cleanHome(h) {
   };
   const a = who(h?.a), b = who(h?.b), d = h?.d == null ? null : Number(h.d);
   if (!a || !b || (d !== null && !Number.isFinite(new Date(d).getTime()))) return null;
-  return { a, b, d, me: h.me === "b" ? "b" : "a", about: aboutOf(h.about), born: /^\d{4}-\d\d-\d\d$/.test(h.born) ? h.born : null };
+  return { a, b, d, me: h.me === "b" ? "b" : "a", about: aboutOf(h.about), life: lifeOf(h.life), born: /^\d{4}-\d\d-\d\d$/.test(h.born) ? h.born : null };
 }
 const mine = () => home[home.me], yours = () => home[other(home.me)];
 
@@ -149,7 +145,7 @@ function speak() {
     f.miss.value ? MISSES[f.miss.value][1] : `Nice to meet you${f.name.value.trim() ? ", " + f.name.value.trim() : ""}. Say chai!`,
     km ? `${km.toLocaleString("en-IN")} km? I’ve got strong wings.` : "Same city? That’s a short flight for me.",
     days > 0 ? `${plural(days, "day")} to go. I’ll keep count.` : days === 0 ? "Today? Go and get ready!" : "Pick a day and I’ll keep count.",
-    live ? `I’ll save the other window for ${partner || "them"}.` : `Meet ${DEMOS[f.sex.value]?.name ?? "your partner"}! I’ll carry your coos to ${DEMOS[f.sex.value]?.them ?? "them"}.`,
+    live ? `I’ll save the other window for ${partner || "them"}.` : `Meet ${DEMOS[f.sex.value]?.name ?? "your partner"}! I’ll carry your notes to ${DEMOS[f.sex.value]?.them ?? "them"}.`,
   ][step];
   if ($("speech").textContent === line) return;
   $("speech").textContent = line;
@@ -257,12 +253,10 @@ startForm.addEventListener("submit", async (e) => {
   write(HOME_KEY, home);
   write(SENT_KEY, sent);
   enter();
-  const at = home;
-  wait(1900).then(() => { if (at === home && view === "home") deliver(other(me), `You’re here, ${mine().n}! ${MISSES[at.about.miss]?.[2] ?? ""}`.trim()); });
 });
 
 /* ---------- Sidebar and screens ---------- */
-const TITLES = { home: "Home", play: "Same Brain", letters: "Letters", settings: "Settings" };
+const TITLES = { home: "Home", messages: "Messages", play: "Play", letters: "Letters", settings: "Settings" };
 let view = "home";
 function go(tab) {
   view = tab;
@@ -270,7 +264,9 @@ function go(tab) {
   for (const k of Object.keys(TITLES)) $("view-" + k).hidden = k !== tab;
   document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   document.title = `${TITLES[tab]} | Coo`;
-  if (tab === "home") { drawTrail(); arrive(); }
+  if (tab === "home") paintFlight();
+  if (tab === "messages") { home.life.unread = false; $("album").hidden = true; document.querySelector(".talkbox").hidden = false; paintTalk(); if (live) arrive(); if (!phone.matches) $("chat-text").focus(); }
+  markNews();
   if (tab === "letters" && live) { seen.letter = shared.letters[0]?.id ?? seen.letter; write(SEEN_KEY, seen); }
   if (live) news();
   if (tab === "settings") fillSettings();
@@ -296,6 +292,7 @@ $("toggle").onclick = () => {
   collapse(small);
   write(SIDE_KEY, small);
 };
+$("to-home").onclick = (e) => { e.preventDefault(); go("home"); }; // the logo stays inside the app
 $("menu").onclick = () => { openMenu(true); $("toggle").focus(); };
 $("shade").onclick = () => openMenu(false);
 addEventListener("keydown", (e) => { if (e.key === "Escape") openMenu(false); });
@@ -314,39 +311,24 @@ function face(k) {
   return round;
 }
 function paint(playing) {
-  for (const k of ["a", "b"]) {
-    const room = $("room-" + k);
-    $("face-" + k).replaceChildren(face(k));
-    room.querySelector("h2").textContent = home[k].n;
-    room.querySelector(".place").textContent = home[k].c;
-    room.querySelector(".bubble").hidden = true;
-  }
   $("duo").replaceChildren(face("a"), face("b"));
   $("couple-names").textContent = `${mine().n} and ${yours().n}`;
   $("couple-note").textContent = !live ? "Demo partner" : shared.joined ? `${home.a.c} and ${home.b.c}` : `Waiting for ${yours().n}`;
   $("couple").title = `${mine().n} and ${yours().n}`;
   $("waiting").hidden = !live || shared.joined;
-  $("facts").hidden = !$("waiting").hidden;
   if (live) {
     $("waiting-for").textContent = `Send ${yours().n} this code to join you`;
     $("code-text").textContent = shared.code ?? "";
     $("code-do").textContent = "Copy";
-    for (const from of ["a", "b"]) { // the last coo each way, if it has already been seen
-      const last = shared.coos.findLast((c) => c.mine === (from === home.me));
-      if (last && (last.mine || last.id <= seen.coo)) say($("room-" + other(from)).querySelector(".bubble"), `From ${home[from].n}, ${clockText(last.at)}`, last.note);
-    }
   }
-  const km = distance(home.a.c, home.b.c);
-  const facts = [el("span", { textContent: km ? `${km.toLocaleString("en-IN")} km apart` : "Same city already" })];
-  if (home.d) facts.unshift(el("span", { textContent: new Date(home.d).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) }));
-  $("facts").replaceChildren(...facts);
   tick();
-  weather();
+  paintCards();
   if (!playing) startScreen();
   drawPile();
 }
 
 /* ---------- Home ---------- */
+
 function tick() {
   if (!home) return;
   const set = (lead, days, clock) => { $("lead").textContent = lead; $("days").textContent = days; $("clock").textContent = clock; };
@@ -357,78 +339,6 @@ function tick() {
   const two = (n) => String(n).padStart(2, "0");
   set("You’ll be together in", d ? plural(d, "day") : h ? plural(h, "hour") : plural(m, "minute"), `${d ? h + " h " : ""}${two(m)} min ${two(s)} sec`);
 }
-function sky() {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
-  $("shell").dataset.sky = h >= 6 && h < 17 ? "day" : h >= 17 && h < 19 ? "evening" : "night";
-}
-async function weather() {
-  const at = home, spots = [CITIES[at.a.c], CITIES[at.b.c]];
-  try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${spots.map((s) => s[0])}&longitude=${spots.map((s) => s[1])}&current=temperature_2m,weather_code`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (at !== home) return;
-    ["a", "b"].forEach((k, i) => {
-      const now = data[i]?.current;
-      if (typeof now?.temperature_2m !== "number") return;
-      const c = now.weather_code;
-      const word = c < 2 ? "clear" : c < 4 ? "cloudy" : c < 50 ? "foggy" : c >= 95 ? "stormy" : (c >= 71 && c < 78) || c === 85 || c === 86 ? "snowy" : "rainy";
-      $("room-" + k).querySelector(".place").textContent = `${home[k].c}, ${Math.round(now.temperature_2m)}° and ${word}`;
-    });
-  } catch { /* the city name on its own is fine */ }
-}
-
-/* The ribbon ties the two pictures together, with a loop above the countdown. Coos fly along it. */
-function drawTrail() {
-  const page = $("view-home");
-  if (page.hidden || !page.offsetWidth) return;
-  const box = (node) => {
-    let x = 0, y = 0;
-    for (let n = node; n && n !== page; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-    return { x: x + node.offsetWidth / 2, y: y + node.offsetHeight / 2, top: y, r: node.offsetHeight / 2 };
-  };
-  const p = box($("face-a")), q = box($("face-b")), text = box(document.querySelector(".until")), mid = (p.x + q.x) / 2;
-  const [base, shade, over] = $("trail").querySelectorAll("path"), glow = $("trail").querySelector("radialGradient");
-  const across = $("trail").querySelector("linearGradient");
-  across.setAttribute("x1", p.x); across.setAttribute("x2", q.x);
-  $("trail").setAttribute("viewBox", `0 0 ${page.offsetWidth} ${page.offsetHeight}`);
-  const beside = text.top < p.top; // on phones the countdown sits above the pictures, so there is no room for a loop
-  $("trail").classList.toggle("plain", beside);
-  if (beside) {
-    const lift = p.r * 0.62;
-    base.setAttribute("d", `M${p.x} ${p.y}C${p.x + p.r * 0.5} ${p.top - lift} ${q.x - q.r * 0.5} ${q.top - lift} ${q.x} ${q.y}`);
-    $("trail").style.strokeWidth = p.r * 0.2;
-    return;
-  }
-  const s = Math.max(0.35, Math.min((text.top - 20) / 215, p.r / 125)), cy = text.top - 14 - 92 * s; // loop size and height
-  const at = (x, y) => `${mid + x * s} ${cy + y * s}`, high = Math.min(cy - 40 * s, p.top - 12);
-  const inward = `M${p.x} ${p.y}C${p.x} ${high} ${mid - Math.min(260 * s, (mid - p.x) * 0.55)} ${cy - 78 * s} ${at(-18, -38)}`;
-  const round = `C${at(62, -22)} ${at(68, 60)} ${at(0, 66)}`, out = `C${at(-74, 70)} ${at(-70, -34)} ${at(32, -60)}C${mid + Math.min(200 * s, (q.x - mid) * 0.5)} ${cy - 100 * s} ${q.x} ${high} ${q.x} ${q.y}`;
-  base.setAttribute("d", inward + round + out);
-  shade.setAttribute("d", inward + round);
-  over.setAttribute("d", `M${at(0, 66)}${out}`);
-  glow.setAttribute("cx", mid - 36 * s); glow.setAttribute("cy", cy - 34 * s); glow.setAttribute("r", 72 * s);
-  $("trail").style.strokeWidth = 46 * s;
-}
-async function fly(from) {
-  if (calm.matches || $("view-home").hidden) return;
-  drawTrail();
-  const path = $("trail").querySelector("path"), img = $("flying"), len = path.getTotalLength(), time = 2000, start = performance.now();
-  img.hidden = false;
-  await new Promise((done) => {
-    const move = (now) => {
-      const t = Math.min(Math.max((now - start) / time, 0), 1), e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-      const at = path.getPointAtLength(len * (from === "a" ? e : 1 - e));
-      img.style.transform = `translate(${at.x}px,${at.y}px) translate(-50%,-50%)`;
-      img.style.opacity = Math.min(1, t * 8, (1 - t) * 8);
-      t < 1 ? requestAnimationFrame(move) : done();
-    };
-    requestAnimationFrame(move);
-    setTimeout(done, time + 600); // a hidden tab pauses animation frames
-  });
-  img.hidden = true;
-}
 function say(node, from, text, match) {
   node.hidden = true;
   void node.offsetWidth; // restart the entrance
@@ -436,34 +346,6 @@ function say(node, from, text, match) {
   node.classList.toggle("match", Boolean(match));
   node.hidden = false;
 }
-async function deliver(from, note) {
-  const at = home, to = other(from), bubble = $("room-" + to).querySelector(".bubble");
-  bubble.hidden = true;
-  $("send").disabled = true;
-  await fly(from);
-  $("send").disabled = false;
-  if (at !== home) return;
-  say(bubble, `From ${home[from].n}`, note);
-  $("live").textContent = `${home[from].n} to ${home[to].n}: ${note}`;
-}
-$("composer").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if ($("send").disabled) return;
-  const at = home, me = home.me, note = new FormData(e.target).get("note");
-  if (live) {
-    if (!await trying($("send"), toast, () => call("coo_send", { p_note: note }))) return;
-    await inLine(() => deliver(me, note));
-    if (!shared?.joined) toast(`${yours().n} will see it when they join.`);
-    sync().catch(() => {});
-    return;
-  }
-  await deliver(me, note);
-  $("send").disabled = true;
-  await wait(1300);
-  if (at === home) await deliver(other(me), demo().replies[NOTES.indexOf(note)]);
-  $("send").disabled = false;
-});
-
 /* ---------- Same Brain ---------- */
 let round = 0;
 // A couple shares the same three options, so there {me} is always the first room and {you} the second.
@@ -553,6 +435,7 @@ async function sharedPick(i, n, options, picked, picks, next) {
   on.focus({ preventScroll: true });
 }
 function result(score) {
+  did("game");
   const line = score === 5 ? "One brain, two cities." : score >= 3 ? "Nearly the same brain." : score ? "Opposites attract." : "You two need a longer call tonight.";
   $("view-play").classList.toggle("asking", score < 3); // matching thoughts appear for a good score
   scene(
@@ -654,7 +537,7 @@ settings.addEventListener("submit", async (e) => {
   }
   home = cleanHome({
     [home.me]: { n: f.name.value, c: f.city.value }, [other(home.me)]: { n: f.partner.value, c: f.partnerCity.value },
-    d: f.date.value ? evening(f.date.value) : null, me: home.me, born: f.born.value, about: home.about,
+    d: f.date.value ? evening(f.date.value) : null, me: home.me, born: f.born.value, about: home.about, life: home.life,
   });
   write(HOME_KEY, home);
   paint();
@@ -685,14 +568,13 @@ async function leave() {
 $("logout").onclick = leave;
 
 /* ---------- A real couple’s shared home ---------- */
-let toastTimer, line = Promise.resolve(), syncing = Promise.resolve(), rev = null, misses = 0;
+let toastTimer, syncing = Promise.resolve(), rev = null, misses = 0;
 function toast(text) {
   clearTimeout(toastTimer);
   $("toast").textContent = text;
   $("toast").hidden = false;
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4500);
 }
-const inLine = (work) => (line = line.then(work, work)); // one flying letter at a time
 function clockText(at) {
   const d = new Date(at), today = d.toDateString() === new Date().toDateString();
   return d.toLocaleString("en-IN", today ? { hour: "numeric", minute: "2-digit" } : { day: "numeric", month: "short" });
@@ -723,23 +605,19 @@ async function fetchHome() {
     if (JSON.stringify([old.letters, old.written]) !== JSON.stringify([h.letters, h.written])) drawPile();
     if (JSON.stringify([old.mine, old.theirs]) !== JSON.stringify([h.mine, h.theirs]) && !$("view-play").classList.contains("asking") && !$("game").querySelector(".score")) startScreen();
   }
+  if (old.coos.length !== h.coos.length || old.coos.at(-1)?.id !== h.coos.at(-1)?.id) paintTalk();
   arrive();
   news();
 }
-// Coos that came in while you were away fly in when you look at Home.
-function arrive() {
-  if (!live || !shared || view !== "home" || document.hidden) return;
-  const fresh = shared.coos.filter((c) => !c.mine && c.id > seen.coo);
-  if (!fresh.length) return;
-  seen.coo = fresh.at(-1).id;
+function arrive() { // reading Messages marks everything in it as seen
+  if (!live || !shared || view !== "messages" || document.hidden) return;
+  seen.coo = shared.coos.at(-1)?.id ?? seen.coo;
   write(SEEN_KEY, seen);
-  for (const c of fresh.slice(-3)) inLine(async () => { if (home) { await deliver(other(home.me), c.note); await wait(1200); } });
 }
 function news() {
   const on = {
-    home: shared.coos.some((c) => !c.mine && c.id > seen.coo),
+    messages: shared.coos.some((c) => !c.mine && c.id > seen.coo),
     play: ROUNDS.some((_, r) => QUESTIONS.some((q) => shared.theirs[`${r}.${q}`] === null)), // they answered, you haven’t
-    letters: view !== "letters" && shared.letters.some((l) => l.id > seen.letter),
   };
   for (const [tab, yes] of Object.entries(on)) document.querySelector(`.screens [data-tab=${tab}]`).classList.toggle("news", yes && view !== tab);
 }
@@ -764,14 +642,13 @@ const choice = (name, value, on, ...kids) => {
 };
 $("sexes").append(...Object.entries(SEXES).map(([k, t]) => choice("sex", k, false, t)));
 $("misses").append(...Object.entries(MISSES).map(([k, [t]]) => choice("miss", k, false, t)));
-$("notes").append(...NOTES.map((n, i) => choice("note", n, i === 0, n)));
 $("kinds").append(...Object.entries(KINDS).map(([k, when]) => choice("kind", k, k === "heart", el("img", { src: `./assets/art/letter-${k}.webp`, alt: "" }), when)));
+initHome();
 $("dots").append(...steps.map(() => el("li")));
 for (const f of [startForm, settings]) {
   cityPicker(f.elements.city, "Pune");
   cityPicker(f.elements.partnerCity, "Bengaluru");
 }
-sky();
 collapse(read(SIDE_KEY) === true);
 function openGuest() {
   document.body.classList.add("guest");
@@ -794,6 +671,5 @@ function openGuest() {
   setInterval(keepUp, 5000);
   document.addEventListener("visibilitychange", keepUp);
 })();
-new ResizeObserver(drawTrail).observe($("area"));
 setInterval(tick, 1000);
-setInterval(sky, 60000);
+
