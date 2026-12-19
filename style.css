@@ -185,16 +185,18 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
 .ask h1{font:800 clamp(2rem,2.8vw,2.5rem)/1.1 var(--display);letter-spacing:-.025em}
 .ask p{color:var(--ink-soft);text-wrap:pretty}
 .ask h1+p{margin-top:.875rem}
-#invite{display:grid;margin-top:2rem}
-#invite label{font-weight:600;font-size:.9375rem;margin-bottom:.5rem}
-#invite input{width:100%;min-height:3.25rem;padding:0 1.125rem;border:1.5px solid #dcd6df;border-radius:1rem;background:var(--white);color:var(--ink);font:400 1rem var(--body);letter-spacing:inherit}
-#invite input::placeholder{color:#776c7c}
-#invite input:focus-visible{outline:3px solid var(--marigold);outline-offset:0;border-radius:1rem}
+#sign{display:grid;margin-top:2rem}
+#sign label{font-weight:600;font-size:.9375rem;margin-bottom:.5rem}
+#sign input{width:100%;min-height:3.25rem;padding:0 1.125rem;border:1.5px solid #dcd6df;border-radius:1rem;background:var(--white);color:var(--ink);font:400 1rem var(--body);letter-spacing:inherit}
+#sign input::placeholder{color:#776c7c}
+#sign input:focus-visible{outline:3px solid var(--marigold);outline-offset:0;border-radius:1rem}
 .ask .btn{width:100%;min-height:3.25rem;border:0;font-size:1rem;cursor:pointer}
 .ask .btn:disabled{opacity:.6;cursor:default}
-#invite .btn{margin-top:.875rem}
-#invite-note{margin-top:.75rem;font-size:.9375rem;text-align:center}
-#invite-note.bad{color:#b3263c}
+#sign input+label{margin-top:1.125rem}
+#sign .btn{margin-top:.875rem}
+#sign-note{min-height:1.5em;margin-top:.75rem;font-size:.9375rem;text-align:center}
+#sign-note.bad{color:#b3263c}
+.swap{font-size:.9375rem;text-align:center}.swap a{color:var(--ink);font-weight:600;text-underline-offset:.25em}
 .or{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;font-size:.9375rem}
 .or::before,.or::after{content:"";flex:1;height:1px;background:#d9d3dc}
 .why{margin-top:.75rem;font-size:.9375rem;text-align:center}

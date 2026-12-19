@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign up for Coo</title>
-  <meta name="description" content="Coo is in beta. Ask for an invite or look around as a guest.">
+  <meta name="description" content="Sign up, then send your partner a code to join you.">
   <meta name="theme-color" content="#f5f4ef">
   <link rel="icon" type="image/png" href="./assets/art/favicon.png?v=2">
-  <link rel="stylesheet" href="./style.css?v=40">
+  <link rel="stylesheet" href="./style.css?v=41">
 </head>
 <body>
   <main class="beta">
@@ -17,20 +17,25 @@
       <p class="line">Two balconies.<br>One moon.</p>
     </section>
     <section class="ask">
-      <h1>Sign up opens soon</h1>
-      <p>Coo is in beta, so sign up and log in aren’t open yet. Leave your email and we’ll invite you when they are.</p>
-      <form id="invite" novalidate>
+      <h1>Make a home for two</h1>
+      <p>Sign up, then send your partner a code to join you.</p>
+      <form id="sign" data-mode="signup" novalidate>
         <label for="email">Email</label>
-        <input id="email" name="email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required aria-describedby="invite-note">
-        <button class="btn btn-dark" type="submit">Ask for an invite</button>
-        <p id="invite-note" role="status">We’ll only use it for your invite.</p>
+        <input id="email" name="email" type="email" maxlength="254" placeholder="you@example.com" autocomplete="email" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="sign-note">
+        <button class="btn btn-dark" type="submit">Sign up</button>
+        <p id="sign-note" role="status">At least 8 characters. We can’t reset it yet, so keep it safe.</p>
       </form>
+      <p class="swap">Already have an account? <a href="./login.html">Log in</a></p>
       <p class="or"><span>or</span></p>
-      <a class="btn btn-warm" href="./app.html">Enter as a guest<span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3M4 3h5v5"/></svg></span></a>
-      <p class="why">See what Coo is all about. No account needed.</p>
+      <a class="btn btn-warm" href="./app.html?guest">Enter as a guest<span class="arrow" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 9 3M4 3h5v5"/></svg></span></a>
+      <p class="why">No account needed. Kabu the pigeon plays your partner.</p>
     </section>
   </main>
-  <script src="./invite.js?v=1" defer></script>
+  <script src="./vendor/supabase.js?v=2.120.1" defer></script>
+  <script src="./account.js?v=1" defer></script>
+  <script src="./sign.js?v=1" defer></script>
   <script src="./buttons.js?v=2" defer></script>
 </body>
 </html>
