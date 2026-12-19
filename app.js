@@ -1,4 +1,4 @@
-// Coo. A guest’s home stays in this browser and Kabu the pigeon bot plays the partner.
+// Coo. A guest’s home stays in this browser and a made-up demo partner answers.
 // A signed-in couple’s home lives in the database (see account.js) and is shared by both phones.
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -8,40 +8,45 @@ const el = (tag, props = {}, ...kids) => {
 };
 const HOME_KEY = "coo.home.v2", SENT_KEY = "coo.sent.v2", SIDE_KEY = "coo.side.v2", SEEN_KEY = "coo.seen.v2";
 const NOTES = ["Thinking of you", "I miss you", "Did you eat?", "Good night"];
-const REPLIES = {
-  "Thinking of you": "I was just thinking of you too",
-  "I miss you": "Miss you more. Not long now",
-  "Did you eat?": "Yes! Did you?",
-  "Good night": "Good night, sleep well",
+// Demo partners for guests: a man meets Ananya, a woman meets Arjun, anyone else meets Noor.
+// replies follow NOTES in order. picks are their Same Brain answers, round by round.
+const DEMOS = {
+  m: {
+    name: "Ananya", age: 23, them: "her", pic: "ananya", job: "Design intern",
+    says: "I’ll be ready in five minutes. Okay, ten.", loves: { coffee: "Filter coffee", mic: "Voice notes", music: "Old Bollywood" },
+    replies: ["I was about to send you a voice note!", "Miss you more. I’m not arguing about this", "Does coffee count?", "Good night. Okay, five more minutes"],
+    picks: [[1, 1, 1, 2, 0], [0, 1, 0, 2, 2], [0, 1, 0, 0, 2]],
+  },
+  w: {
+    name: "Arjun", age: 24, them: "him", pic: "arjun", job: "Software engineer",
+    says: "“Did you eat?” is how I say I love you.", loves: { coffee: "Cutting chai", laugh: "Terrible jokes", "train-front": "Night trains" },
+    replies: ["Stop it, I’m smiling in a meeting", "Miss you too. I checked the train times again", "Yes! Now tell me you did", "Good night. Charge your phone, please"],
+    picks: [[2, 0, 1, 2, 1], [1, 1, 0, 0, 1], [0, 0, 2, 1, 1]],
+  },
+  o: {
+    name: "Noor", age: 23, them: "them", pic: "noor", job: "Master’s student",
+    says: "I’ll send you one photo of the sky every day.", loves: { "cloud-rain": "Rainy days", camera: "Film cameras", utensils: "Second dinners" },
+    replies: ["I was just taking a photo of the sky for you", "Miss you too. Go to your window, I’m at mine", "Twice. No regrets", "Good night. Dream of somewhere rainy"],
+    picks: [[1, 2, 2, 2, 0], [0, 2, 1, 1, 0], [1, 1, 1, 2, 2]],
+  },
 };
-const CITIES = {
-  Ahmedabad: [23.02, 72.57], Bengaluru: [12.97, 77.59], Bhopal: [23.26, 77.41], Bhubaneswar: [20.3, 85.82],
-  Chandigarh: [30.73, 76.78], Chennai: [13.08, 80.27], Coimbatore: [11.02, 76.96], Dehradun: [30.32, 78.03],
-  Delhi: [28.61, 77.21], Gurugram: [28.46, 77.03], Guwahati: [26.14, 91.74], Hyderabad: [17.39, 78.49],
-  Indore: [22.72, 75.86], Jaipur: [26.91, 75.79], Kanpur: [26.45, 80.33], Kochi: [9.93, 76.27],
-  Kolkata: [22.57, 88.36], Kota: [25.21, 75.86], Lucknow: [26.85, 80.95], Manipal: [13.35, 74.79],
-  Mumbai: [19.08, 72.88], Mysuru: [12.3, 76.64], Nagpur: [21.15, 79.09], Noida: [28.54, 77.39],
-  Patna: [25.59, 85.14], Pune: [18.52, 73.86], Raipur: [21.25, 81.63], Ranchi: [23.34, 85.31],
-  Surat: [21.17, 72.83], Thiruvananthapuram: [8.52, 76.94], Vadodara: [22.31, 73.18], Varanasi: [25.32, 82.97],
-  Vellore: [12.92, 79.13], Visakhapatnam: [17.69, 83.22],
-};
-// Three rounds of five. {me} and {you} become the couple's names; the last number is the bot's answer.
+// Three rounds of five. {me} and {you} become the couple's names; demo partners answer from their picks.
 const ROUNDS = [
-  [["First thing we do when we meet?", ["Eat something", "Hug for five minutes", "Sleep"], 1],
-   ["Our drink?", ["Chai", "Coffee", "Anything cold"], 0],
-   ["Who falls asleep first on call?", ["{me}", "{you}", "Both of us"], 1],
-   ["A perfect evening?", ["A long drive", "A movie at home", "Street food and a walk"], 2],
-   ["Our next trip?", ["Mountains", "Beach", "Home, food and a nap"], 0]],
-  [["Who says sorry first?", ["{me}", "{you}", "Whoever is hungry"], 0],
-   ["Best way to end a fight?", ["Call right away", "Send food", "Give it an hour"], 1],
-   ["Best surprise?", ["Turning up at the door", "A handwritten letter", "Dinner, delivered"], 0],
-   ["Weekend alarm?", ["Early", "Noon", "What alarm?"], 2],
-   ["Who plans the trip?", ["{me}", "{you}", "It never leaves the chat"], 2]],
-  [["A rainy day needs…", ["Pakoras and chai", "Dancing in it", "A long nap"], 0],
-   ["Who takes more photos?", ["{me}", "{you}", "Nobody remembers to"], 1],
-   ["Songs for the drive?", ["Old Bollywood", "Indie", "Whatever is loudest"], 0],
-   ["Who steals the blanket?", ["{me}", "{you}", "It’s a fair fight"], 0],
-   ["Our home one day has…", ["A dog", "A huge kitchen", "A balcony full of plants"], 2]],
+  [["First thing we do when we meet?", ["Eat something", "Hug for five minutes", "Sleep"]],
+   ["Our drink?", ["Chai", "Coffee", "Anything cold"]],
+   ["Who falls asleep first on call?", ["{me}", "{you}", "Both of us"]],
+   ["A perfect evening?", ["A long drive", "A movie at home", "Street food and a walk"]],
+   ["Our next trip?", ["Mountains", "Beach", "Home, food and a nap"]]],
+  [["Who says sorry first?", ["{me}", "{you}", "Whoever is hungry"]],
+   ["Best way to end a fight?", ["Call right away", "Send food", "Give it an hour"]],
+   ["Best surprise?", ["Turning up at the door", "A handwritten letter", "Dinner, delivered"]],
+   ["Weekend alarm?", ["Early", "Noon", "What alarm?"]],
+   ["Who plans the trip?", ["{me}", "{you}", "It never leaves the chat"]]],
+  [["A rainy day needs…", ["Pakoras and chai", "Dancing in it", "A long nap"]],
+   ["Who takes more photos?", ["{me}", "{you}", "Nobody remembers to"]],
+   ["Songs for the drive?", ["Old Bollywood", "Indie", "Whatever is loudest"]],
+   ["Who steals the blanket?", ["{me}", "{you}", "It’s a fair fight"]],
+   ["Our home one day has…", ["A dog", "A huge kitchen", "A balcony full of plants"]]],
 ];
 const KINDS = {
   sun: "you had a great day",
@@ -55,6 +60,19 @@ const LETTERS = {
   moon: "Put the phone on the pillow and breathe slowly.\n\nPicture the next train ride, with the window open and nowhere to be. I’ll be there again soon.",
   cloud: "It’s only one day, and it’s nearly over.\n\nDrink some water, have a hot shower and call me. You don’t have to explain anything. I’ll just stay on the line.",
 };
+// Onboarding: who you are. Pictures w1 to w4 and m1 to m4 are the preset portraits.
+const SEXES = { w: "Woman", m: "Man", o: "Other" };
+const PICS = {
+  w1: ["#ffd9a0", "Woman with long wavy hair"], w2: ["#ffc2d8", "Woman with a bob and glasses"], w3: ["#c9e6dd", "Woman in a coral hijab"], w4: ["#d5cff2", "Woman with a curly bun"],
+  m1: ["#ffc2d8", "Man with messy black hair"], m2: ["#c9e6dd", "Man with a turban and beard"], m3: ["#d5cff2", "Man with curly hair and glasses"], m4: ["#ffd9a0", "Man with a short fade and moustache"],
+  ananya: ["#ffd99d", "Ananya laughing with a tumbler of coffee"], arjun: ["#ffc0d5", "Arjun grinning with a glass of chai"], noor: ["#cce6dd", "Noor smiling with a film camera"],
+};
+const MISSES = {
+  hugs: ["Hugs", "Letters I can carry. Hugs, I’m still training for.", "I owe you a very long hug."],
+  laugh: ["Their laugh", "I know one joke. It’s mostly cooing.", "I saved a joke for you."],
+  food: ["Dinners", "Save me a crumb next time.", "Did you eat yet?"],
+  nothing: ["Doing nothing", "Doing nothing is my favourite thing too.", "Let’s do nothing on a call tonight."],
+};
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const phone = matchMedia("(max-width:760px)");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,6 +84,7 @@ let live = false, shared = null, seen = { coo: 0, letter: 0 }; // live: signed i
 /* ---------- Saving ---------- */
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: keep it for this visit */ } };
+const aboutOf = (p) => ({ sex: Object.hasOwn(SEXES, p?.sex) ? p.sex : null, pic: Object.hasOwn(PICS, p?.pic) ? p.pic : null, miss: Object.hasOwn(MISSES, p?.miss) ? p.miss : null });
 function cleanHome(h) {
   const who = (p) => {
     const n = String(p?.n ?? "").trim().slice(0, 20);
@@ -73,7 +92,7 @@ function cleanHome(h) {
   };
   const a = who(h?.a), b = who(h?.b), d = h?.d == null ? null : Number(h.d);
   if (!a || !b || (d !== null && !Number.isFinite(new Date(d).getTime()))) return null;
-  return { a, b, d, me: h.me === "b" ? "b" : "a", age: Number(h.age) || null };
+  return { a, b, d, me: h.me === "b" ? "b" : "a", about: aboutOf(h.about), born: /^\d{4}-\d\d-\d\d$/.test(h.born) ? h.born : null };
 }
 const mine = () => home[home.me], yours = () => home[other(home.me)];
 
@@ -86,17 +105,10 @@ function distance(p, q) {
   const x = Math.sin(((lb - la) * r) / 2) ** 2 + Math.cos(la * r) * Math.cos(lb * r) * Math.sin(((lp - lo) * r) / 2) ** 2;
   return Math.round(12742 * Math.asin(Math.sqrt(x)));
 }
-function fillCities(select, chosen) {
-  for (const c of Object.keys(CITIES)) select.add(new Option(c, c, c === chosen, c === chosen));
-}
 const CHECKS = {
   name: (f) => (f.name.value.trim() ? "" : "Please tell us your name."),
-  age: (f) => {
-    const text = f.age.value.trim(), n = Number(text);
-    if (!/^\d+$/.test(text) || n > 120) return "Please enter your age as a number.";
-    return n < 18 ? "Coo is for people aged 18 and over." : "";
-  },
-  me: (f) => (f.me.value ? "" : "Please pick a room."),
+  born: (f) => (!f.born.value ? "Please pick your birthday." : ageOn(f.born.value) < 18 ? "Coo is for people aged 18 and over." : ""),
+  sex: (f) => (f.sex.value ? "" : "Please pick one for “You are”."),
   date: (f) => (!f.date.value ? "Please pick a day, or choose “We don’t know yet”." : daysTo(f.date.value) < 0 ? "That day has already passed." : ""),
   partner: (f) => (f.partner.value.trim() ? "" : "Please add your partner’s name."),
 };
@@ -108,7 +120,7 @@ function check(form, names, out) {
     if (text) {
       out.textContent = text;
       const target = field(form, n);
-      (target instanceof RadioNodeList ? target[0] : target).focus();
+      (target instanceof RadioNodeList ? target[0] : target.picker ?? target).focus();
       return false;
     }
   }
@@ -118,19 +130,26 @@ function check(form, names, out) {
 
 /* ---------- Onboarding ---------- */
 const startForm = $("start-form"), steps = [...startForm.querySelectorAll(".step")];
-const NEEDS = [["name", "age"], ["me"], [], ["date"], ["partner"]];
+const NEEDS = [["name", "born"], ["sex"], [], ["date"], ["partner"]];
+const demo = () => DEMOS[home.about.sex ?? (home.me === "b" ? "w" : "m")];
 let step = 0, dateUnknown = false;
 
+function birthdayLine(text) {
+  const [, m, d] = text.split("-").map(Number), now = new Date(), year = now.getFullYear();
+  const on = (y) => daysTo(dayText(new Date(y, m - 1, d)));
+  const left = on(year) < 0 ? on(year + 1) : on(year);
+  return left ? `${plural(left, "day")} to your birthday. I’ll remember the cake.` : "Happy birthday! I brought you a feather.";
+}
 function speak() {
   const f = startForm.elements, km = distance(f.city.value, f.partnerCity.value);
   const days = f.date.value ? daysTo(f.date.value) : -1;
   const partner = f.partner.value.trim();
   const line = [
-    "Coo! I’m Kabu. I carry little messages between two cities.",
-    `Nice to meet you${f.name.value.trim() ? ", " + f.name.value.trim() : ""}. Which window should I fly to?`,
+    f.born.value ? birthdayLine(f.born.value) : "Coo! I’m Kabu. I carry little messages between two cities.",
+    f.miss.value ? MISSES[f.miss.value][1] : `Nice to meet you${f.name.value.trim() ? ", " + f.name.value.trim() : ""}. Say chai!`,
     km ? `${km.toLocaleString("en-IN")} km? I’ve got strong wings.` : "Same city? That’s a short flight for me.",
     days > 0 ? `${plural(days, "day")} to go. I’ll keep count.` : days === 0 ? "Today? Go and get ready!" : "Pick a day and I’ll keep count.",
-    live ? `I’ll save the other window for ${partner || "them"}.` : `I’ll play ${partner || "your partner"} until they join you here.`,
+    live ? `I’ll save the other window for ${partner || "them"}.` : `Meet ${DEMOS[f.sex.value]?.name ?? "your partner"}! I’ll carry your coos to ${DEMOS[f.sex.value]?.them ?? "them"}.`,
   ][step];
   if ($("speech").textContent === line) return;
   $("speech").textContent = line;
@@ -146,9 +165,25 @@ async function trying(button, out, work) {
   button.disabled = true;
   try { await work(); return true; } catch (err) { out(err.message); return false; } finally { button.disabled = false; }
 }
+// Guests meet their demo partner on the last step, living in the city they just picked.
+function showDemo() {
+  const f = startForm.elements, d = DEMOS[f.sex.value] ?? DEMOS.o;
+  f.partner.value = d.name;
+  const icon = (name) => { const s = el("span"); s.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`; return s.firstChild; };
+  $("demo").style.setProperty("--tone", PICS[d.pic][0]);
+  $("demo").replaceChildren(
+    el("div", { className: "demo-top" },
+      el("img", { src: `./assets/art/pic-${d.pic}.webp`, alt: PICS[d.pic][1], width: 640, height: 640 }),
+      el("p", { className: "demo-says", textContent: d.says }),
+      el("div", { className: "demo-who" }, el("h2", { textContent: `${d.name}, ${d.age}` }), el("p", { textContent: d.job }), el("p", { textContent: f.partnerCity.value }))),
+    el("ul", { className: "demo-loves", ariaLabel: `${d.name} loves` }, ...Object.entries(d.loves).map(([k, t]) => el("li", {}, icon(k), t))),
+  );
+}
 function showStep(n, focus = true) {
+  if (n === 4 && !live) showDemo();
   step = n;
   document.querySelectorAll(".scene").forEach((s, i) => { s.classList.toggle("on", i === n); s.ariaHidden = String(i !== n); });
+  ribbonsTo(n);
   steps.forEach((s, i) => { s.hidden = i !== n; s.classList.toggle("new", i === n && focus); });
   [...$("dots").children].forEach((d, i) => d.classList.toggle("on", i === n));
   $("step-count").textContent = `Step ${n + 1} of ${steps.length}`;
@@ -156,22 +191,34 @@ function showStep(n, focus = true) {
   nameNext();
   $("problem").textContent = "";
   speak();
-  if (focus && !phone.matches) steps[n].querySelector("input:checked,input,select")?.focus();
+  if (focus && !phone.matches) [...steps[n].querySelectorAll("input:checked,input")].find((i) => i.offsetParent)?.focus();
+}
+function showPics() {
+  const sex = startForm.elements.sex.value, kept = startForm.elements.pic?.value; // none drawn yet the first time
+  const keys = { w: ["w1", "w2", "w3", "w4"], m: ["m1", "m2", "m3", "m4"], o: ["w1", "w2", "w3", "w4", "m1", "m2", "m3", "m4"] }[sex] ?? ["w1", "m1", "w2", "m2"];
+  $("pics").classList.toggle("all", keys.length > 4);
+  $("pics").replaceChildren(...keys.map((k, i) => {
+    const label = choice("pic", k, keys.includes(kept) ? k === kept : i === 0, el("img", { src: `./assets/art/pic-${k}.webp`, alt: PICS[k][1], width: 320, height: 320 }));
+    label.querySelector("span").style.setProperty("--tone", PICS[k][0]);
+    return label;
+  }));
 }
 function beginOnboarding() {
   $("shell").hidden = true;
   $("start").hidden = false;
   document.title = "Welcome to Coo";
   startForm.reset();
+  startForm.elements.born.picker.set("");
+  showPics();
   dateUnknown = false;
   const soon = new Date();
   soon.setDate(soon.getDate() + 10);
   while (soon.getDay() !== 6) soon.setDate(soon.getDate() + 1); // suggest a Saturday 10 to 16 days away
-  startForm.elements.date.value = dayText(soon);
-  startForm.elements.date.min = dayText(new Date());
+  startForm.elements.date.picker.set(dayText(soon));
   showStep(0, false);
 }
 startForm.addEventListener("input", (e) => {
+  if (e.target.name === "sex") showPics();
   $("problem").textContent = "";
   nameNext();
   if (e.target.name === "code") return;
@@ -191,7 +238,7 @@ startForm.addEventListener("submit", async (e) => {
   }
   if (step === 3) dateUnknown = false;
   if (step < steps.length - 1) { showStep(step + 1); return; }
-  const f = startForm.elements, me = f.me.value;
+  const f = startForm.elements, me = f.sex.value === "w" ? "b" : "a"; // which side of the home you get
   if (live) {
     await trying($("next"), tell, async () => {
       await call("coo_create", {
@@ -204,14 +251,14 @@ startForm.addEventListener("submit", async (e) => {
   }
   home = cleanHome({
     [me]: { n: f.name.value, c: f.city.value }, [other(me)]: { n: f.partner.value, c: f.partnerCity.value },
-    d: dateUnknown ? null : evening(f.date.value), me, age: f.age.value,
+    d: dateUnknown ? null : evening(f.date.value), me, born: f.born.value, about: { sex: f.sex.value, pic: f.pic.value, miss: f.miss.value },
   });
   sent = [];
   write(HOME_KEY, home);
   write(SENT_KEY, sent);
   enter();
   const at = home;
-  wait(1900).then(() => { if (at === home && view === "home") deliver(other(me), `You’re here, ${mine().n}!`); });
+  wait(1900).then(() => { if (at === home && view === "home") deliver(other(me), `You’re here, ${mine().n}! ${MISSES[at.about.miss]?.[2] ?? ""}`.trim()); });
 });
 
 /* ---------- Sidebar and screens ---------- */
@@ -259,15 +306,24 @@ function enter() {
   paint();
   go("home");
 }
+// A round picture: the portrait they chose, the demo partner’s, or the first letter of a name.
+function face(k) {
+  const pic = k === home.me ? home.about.pic : live ? null : demo().pic;
+  const round = el("span", { className: pic?.length > 2 ? "round near" : "round" }, pic ? el("img", { src: `./assets/art/pic-${pic}.webp`, alt: PICS[pic][1], width: 400, height: 400 }) : home[k].n.slice(0, 1).toUpperCase());
+  round.style.setProperty("--tone", pic ? PICS[pic][0] : k === "a" ? "#ffd9a0" : "#ffc2d8");
+  return round;
+}
 function paint(playing) {
   for (const k of ["a", "b"]) {
     const room = $("room-" + k);
+    $("face-" + k).replaceChildren(face(k));
     room.querySelector("h2").textContent = home[k].n;
     room.querySelector(".place").textContent = home[k].c;
     room.querySelector(".bubble").hidden = true;
   }
+  $("duo").replaceChildren(face("a"), face("b"));
   $("couple-names").textContent = `${mine().n} and ${yours().n}`;
-  $("couple-note").textContent = !live ? `Kabu plays ${yours().n}` : shared.joined ? `${home.a.c} and ${home.b.c}` : `Waiting for ${yours().n}`;
+  $("couple-note").textContent = !live ? "Demo partner" : shared.joined ? `${home.a.c} and ${home.b.c}` : `Waiting for ${yours().n}`;
   $("couple").title = `${mine().n} and ${yours().n}`;
   $("waiting").hidden = !live || shared.joined;
   $("facts").hidden = !$("waiting").hidden;
@@ -323,21 +379,37 @@ async function weather() {
   } catch { /* the city name on its own is fine */ }
 }
 
-/* The dotted airmail trail runs from one phone to the other; the letter follows it. */
+/* The ribbon ties the two pictures together, with a loop above the countdown. Coos fly along it. */
 function drawTrail() {
   const page = $("view-home");
   if (page.hidden || !page.offsetWidth) return;
-  const spot = (k, x, y) => {
-    const img = $("room-" + k).querySelector("img");
-    let left = 0, top = 0;
-    for (let n = img; n && n !== page; n = n.offsetParent) { left += n.offsetLeft; top += n.offsetTop; }
-    return { x: left + img.offsetWidth * x, y: top + img.offsetHeight * y, top, tall: img.offsetHeight };
+  const box = (node) => {
+    let x = 0, y = 0;
+    for (let n = node; n && n !== page; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x: x + node.offsetWidth / 2, y: y + node.offsetHeight / 2, top: y, r: node.offsetHeight / 2 };
   };
-  const p = spot("a", 0.4, 0.42), q = spot("b", 0.33, 0.56);
-  const w = page.offsetWidth, mid = p.top + p.tall * (w <= 700 ? 0.02 : w < 1000 ? 1.2 : 0.98); // keep it clear of the text
-  const bend = 2 * mid - (p.y + q.y) / 2;
+  const p = box($("face-a")), q = box($("face-b")), text = box(document.querySelector(".until")), mid = (p.x + q.x) / 2;
+  const [base, shade, over] = $("trail").querySelectorAll("path"), glow = $("trail").querySelector("radialGradient");
+  const across = $("trail").querySelector("linearGradient");
+  across.setAttribute("x1", p.x); across.setAttribute("x2", q.x);
   $("trail").setAttribute("viewBox", `0 0 ${page.offsetWidth} ${page.offsetHeight}`);
-  $("trail").querySelector("path").setAttribute("d", `M${p.x} ${p.y}Q${(p.x + q.x) / 2} ${bend} ${q.x} ${q.y}`);
+  const beside = text.top < p.top; // on phones the countdown sits above the pictures, so there is no room for a loop
+  $("trail").classList.toggle("plain", beside);
+  if (beside) {
+    const lift = p.r * 0.62;
+    base.setAttribute("d", `M${p.x} ${p.y}C${p.x + p.r * 0.5} ${p.top - lift} ${q.x - q.r * 0.5} ${q.top - lift} ${q.x} ${q.y}`);
+    $("trail").style.strokeWidth = p.r * 0.2;
+    return;
+  }
+  const s = Math.max(0.35, Math.min((text.top - 20) / 215, p.r / 125)), cy = text.top - 14 - 92 * s; // loop size and height
+  const at = (x, y) => `${mid + x * s} ${cy + y * s}`, high = Math.min(cy - 40 * s, p.top - 12);
+  const inward = `M${p.x} ${p.y}C${p.x} ${high} ${mid - Math.min(260 * s, (mid - p.x) * 0.55)} ${cy - 78 * s} ${at(-18, -38)}`;
+  const round = `C${at(62, -22)} ${at(68, 60)} ${at(0, 66)}`, out = `C${at(-74, 70)} ${at(-70, -34)} ${at(32, -60)}C${mid + Math.min(200 * s, (q.x - mid) * 0.5)} ${cy - 100 * s} ${q.x} ${high} ${q.x} ${q.y}`;
+  base.setAttribute("d", inward + round + out);
+  shade.setAttribute("d", inward + round);
+  over.setAttribute("d", `M${at(0, 66)}${out}`);
+  glow.setAttribute("cx", mid - 36 * s); glow.setAttribute("cy", cy - 34 * s); glow.setAttribute("r", 72 * s);
+  $("trail").style.strokeWidth = 46 * s;
 }
 async function fly(from) {
   if (calm.matches || $("view-home").hidden) return;
@@ -388,7 +460,7 @@ $("composer").addEventListener("submit", async (e) => {
   await deliver(me, note);
   $("send").disabled = true;
   await wait(1300);
-  if (at === home) await deliver(other(me), REPLIES[note]);
+  if (at === home) await deliver(other(me), demo().replies[NOTES.indexOf(note)]);
   $("send").disabled = false;
 });
 
@@ -411,7 +483,7 @@ function startScreen() {
   );
 }
 function ask(i, score) {
-  const [q, options, reply] = ROUNDS[round][i], me = home.me, you = other(me);
+  const [q, options] = ROUNDS[round][i], reply = live ? null : demo().picks[round][i], me = home.me, you = other(me);
   $("view-play").classList.add("asking");
   const next = el("div", { className: "next" });
   const picks = options.map((o, n) => el("button", {
@@ -548,11 +620,11 @@ function settingsNote(text, good) {
 function fillSettings() {
   const f = settings.elements;
   f.name.value = mine().n;
-  f.age.value = home.age ?? "";
+  f.born.picker.set(home.born ?? "");
   f.city.value = mine().c;
   f.partner.value = yours().n;
   f.partnerCity.value = yours().c;
-  f.date.value = home.d ? dayText(new Date(home.d)) : "";
+  f.date.picker.set(home.d ? dayText(new Date(home.d)) : "");
   settingsNote("");
   f.partner.disabled = f.partnerCity.disabled = live && shared.joined; // once they join, their details are theirs
   resetLabel(false);
@@ -566,7 +638,7 @@ settings.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = settings.elements, old = home.d ? dayText(new Date(home.d)) : "";
   $("settings-problem").classList.remove("good");
-  const names = live ? ["name", "partner"] : ["name", "age", "partner"];
+  const names = live ? ["name", "partner"] : ["name", "born", "partner"];
   if (f.date.value && f.date.value !== old) names.push("date");
   if (!check(settings, names, $("settings-problem"))) return;
   if (live) {
@@ -582,7 +654,7 @@ settings.addEventListener("submit", async (e) => {
   }
   home = cleanHome({
     [home.me]: { n: f.name.value, c: f.city.value }, [other(home.me)]: { n: f.partner.value, c: f.partnerCity.value },
-    d: f.date.value ? evening(f.date.value) : null, me: home.me, age: f.age.value,
+    d: f.date.value ? evening(f.date.value) : null, me: home.me, born: f.born.value, about: home.about,
   });
   write(HOME_KEY, home);
   paint();
@@ -690,12 +762,14 @@ const choice = (name, value, on, ...kids) => {
   input.defaultChecked = on; // survives a form reset
   return el("label", {}, input, el("span", {}, ...kids));
 };
+$("sexes").append(...Object.entries(SEXES).map(([k, t]) => choice("sex", k, false, t)));
+$("misses").append(...Object.entries(MISSES).map(([k, [t]]) => choice("miss", k, false, t)));
 $("notes").append(...NOTES.map((n, i) => choice("note", n, i === 0, n)));
 $("kinds").append(...Object.entries(KINDS).map(([k, when]) => choice("kind", k, k === "heart", el("img", { src: `./assets/art/letter-${k}.webp`, alt: "" }), when)));
 $("dots").append(...steps.map(() => el("li")));
 for (const f of [startForm, settings]) {
-  fillCities(f.elements.city, "Pune");
-  fillCities(f.elements.partnerCity, "Bengaluru");
+  cityPicker(f.elements.city, "Pune");
+  cityPicker(f.elements.partnerCity, "Bengaluru");
 }
 sky();
 collapse(read(SIDE_KEY) === true);

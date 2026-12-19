@@ -1,6 +1,6 @@
 // Sign up and log in share this form. data-mode on the form says which one it is.
 const form = document.getElementById("sign"), { email, password } = form.elements;
-const note = document.getElementById("sign-note"), button = form.querySelector("button");
+const note = document.getElementById("sign-note"), button = form.querySelector("[type=submit]");
 const joining = form.dataset.mode === "signup", quiet = note.textContent;
 
 function tell(text, bad) {
@@ -11,6 +11,13 @@ function stop(input, text) {
   tell(text, true);
   input.focus();
 }
+form.querySelector(".peek").onclick = (e) => {
+  const show = password.type === "password";
+  password.type = show ? "text" : "password";
+  e.currentTarget.setAttribute("aria-pressed", String(show));
+  e.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  password.focus();
+};
 form.addEventListener("input", () => tell(quiet));
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
