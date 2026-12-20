@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f5f4ef">
   <link rel="icon" type="image/png" href="./assets/art/favicon.png?v=2">
   <!-- coo.css and coo.js are the files listed in bundle.txt, joined together -->
-  <link rel="stylesheet" href="./coo.css?v=13">
+  <link rel="stylesheet" href="./coo.css?v=14">
   <script>if(performance.getEntriesByType("navigation")[0]?.type==="reload"||!document.referrer.startsWith(location.origin))document.documentElement.classList.add("hello")</script>
 </head>
 <body>
@@ -284,13 +284,14 @@
     <button class="text-btn" type="button" id="invite-swap">Did they send you a code instead? Use theirs</button>
   </dialog>
 
-  <dialog class="tour" id="tour" aria-labelledby="tour-title">
-    <div class="tour-side"><div class="tour-art" id="tour-art"></div></div>
-    <div class="tour-words" id="tour-words">
-      <div class="tour-top"><span id="tour-step"></span><button class="text-btn" id="tour-skip" type="button">Skip the tour</button></div>
-      <div class="tour-page" id="tour-page" aria-live="polite"><h2 id="tour-title"></h2><p id="tour-line"></p><ul id="tour-list"></ul></div>
+  <dialog class="tour" id="tour" aria-labelledby="tour-title" aria-describedby="tour-line">
+    <div class="tour-hole" id="tour-hole"></div>
+    <div class="tour-note" id="tour-note">
+      <div class="tour-head"><img class="tour-kabu" id="tour-kabu" src="./assets/art/kabu-guide.webp" alt="" width="96" height="96"><div><span id="tour-step"></span><h2 id="tour-title"></h2></div><button class="text-btn" id="tour-skip" type="button">Skip</button></div>
+      <p id="tour-line" aria-live="polite"></p>
+      <div class="tour-bar" id="tour-bar"></div>
+      <div class="tour-do"><button class="round-btn" id="tour-back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg></button><button class="btn btn-dark" id="tour-next" type="button">Next</button></div>
     </div>
-    <div class="tour-do"><button class="round-btn" id="tour-back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg></button><div class="tour-dots" id="tour-dots"></div><button class="btn btn-dark" id="tour-next" type="button"></button></div>
   </dialog>
 
   <dialog class="leaving" id="leaving" aria-labelledby="leaving-title" aria-describedby="leaving-text">
@@ -342,6 +343,6 @@
     </form>
   </dialog>
   <script>/[?&]guest/.test(location.search)||document.write('<script src="./vendor/supabase.js?v=2.120.1" defer><\/script>')</script>
-  <script src="./coo.js?v=7" defer></script>
+  <script src="./coo.js?v=9" defer></script>
 </body>
 </html>

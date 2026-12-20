@@ -697,6 +697,7 @@ button.note-body:focus-visible{outline-offset:-4px;border-radius:1.75rem}
 .pop-in .card:nth-of-type(2),.pop-in .talk{animation-delay:.07s!important}.pop-in .snap{animation-delay:.13s!important}.pop-in .play-card{animation-delay:.19s!important}.pop-in .wish{animation-delay:.25s!important}
 @keyframes pop-up{from{opacity:0;transform:translateY(2.5rem) scale(.84)}}
 @media (max-width:760px){.plot{width:min(74vw,50dvh);left:4vw}.builder{left:-17%}}
+@media (prefers-reduced-motion:reduce){.tour-hole,.tour-note{transition:none}.tour-kabu,.tour-note.hop{animation:none}}
 @media (prefers-reduced-motion:reduce){.keeping img,.builder,.here.on::before,.making::before{animation:none!important}}
 .talk-words .kabu-mini{width:1.35em;height:1.35em;margin:0 .0625em;vertical-align:-.25em}
 
@@ -712,51 +713,35 @@ button.note-body:focus-visible{outline-offset:-4px;border-radius:1.75rem}
 .demo-fill strong{display:block;font:800 1.375rem/1.2 var(--display);letter-spacing:-.02em}
 .demo-fill span span{display:block;margin-top:.125rem;font-size:.9375rem;line-height:1.35}
 
-/* ---------- The welcome tour ---------- */
-.tour{display:none;grid-template:minmax(0,1fr) auto/minmax(0,23rem) minmax(0,1fr);width:min(60rem,calc(100vw - 48px));height:min(37rem,calc(100dvh - 48px));padding:0;overflow:hidden;background:var(--white)}
-.tour[open]{display:grid}
-.tour::backdrop{background:rgb(43 33 48/.38)}
-.tour-side{grid-row:1/3;display:grid;place-items:center;overflow:hidden;background:var(--tone);transition:background-color .45s}
-.tour-art{display:grid;place-items:center;width:100%;box-sizing:border-box;padding:2rem}
-.tour-art img{width:100%;max-width:18rem;height:auto;max-height:24rem;object-fit:contain}
-.tour-art.faces{grid-template-columns:1fr 1fr;gap:1rem;padding:2rem 2.5rem}
-.tour-art.six{grid-template-columns:1fr 1fr;gap:.75rem;padding:1.5rem}
-.tour-art.six img{padding:.375rem;box-sizing:border-box;border-radius:1.25rem;background:rgb(255 255 255/.6)}
-.tour-words{min-height:0;overflow-y:auto;padding:1.75rem 2.25rem .5rem;scrollbar-width:thin;scrollbar-color:#e3d8e6 transparent}
-.tour-top{display:flex;align-items:center;justify-content:space-between;min-height:2.25rem;margin-bottom:1rem;color:var(--ink-soft);font-size:.9375rem;font-weight:600}
-.tour h2{margin:0 0 .5rem;font-size:2rem;line-height:1.1}
-.tour-page>p{margin:0;font-size:1.0625rem;line-height:1.5;color:var(--ink-soft);text-wrap:pretty}
-.tour ul{display:grid;gap:.75rem;margin:1.375rem 0 .5rem;padding:0;list-style:none}
-.tour li{display:grid;grid-template-columns:2.75rem 1fr;gap:.875rem;align-items:center}
-.tour-icon{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--tone);transition:background-color .45s}
-.tour-icon .icon{width:1.25rem;height:1.25rem}
-.tour li strong{display:block;font:800 1.0625rem/1.3 var(--display);letter-spacing:-.01em}
-.tour li div span{display:block;font-size:.9375rem;line-height:1.4}
-.tour-do{display:flex;align-items:center;gap:1rem;padding:1rem 2.25rem 1.75rem}
-.tour-do .btn{min-height:3.25rem;margin-left:auto;padding:0 1.75rem;font-size:1.0625rem}
-.tour-do .round-btn{flex:none;width:3.25rem;height:3.25rem;background:#f4f0f5}
+/* ---------- The welcome tour: a light on the real app, and Kabu's note beside it ---------- */
+.tour{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;outline:none}
+.tour::backdrop{background:none}
+.tour-hole{position:absolute;border-radius:24px;box-shadow:0 0 0 200vmax rgb(43 33 48/.55),0 0 0 4px #ffa126,0 0 0 10px rgb(255 161 38/.3);transition:left .45s var(--ease),top .45s var(--ease),width .45s var(--ease),height .45s var(--ease),border-radius .45s var(--ease);pointer-events:none}
+.tour-note{position:absolute;z-index:1;width:min(23rem,calc(100vw - 24px));padding:1.125rem 1.25rem 1.125rem;border-radius:1.75rem;background:var(--white);box-shadow:0 24px 60px rgb(43 33 48/.3);transition:left .45s var(--ease),top .45s var(--ease)}
+.tour-note[data-side=middle]{width:min(26rem,calc(100vw - 24px))}
+.tour-note.hop{animation:tour-hop .45s var(--ease) both}
+@keyframes tour-hop{from{opacity:0;scale:.94}}
+.tour-head{display:grid;grid-template-columns:3.5rem 1fr auto;align-items:center;gap:.75rem}
+.tour-kabu{width:3.5rem;height:3.5rem;object-fit:contain;animation:tour-bob 2.4s ease-in-out infinite}
+[data-side=middle] .tour-head{grid-template-columns:5rem 1fr auto}[data-side=middle] .tour-kabu{width:5rem;height:5rem}
+@keyframes tour-bob{50%{translate:0 -3px}}
+.tour-head span{display:block;font-size:.8125rem;font-weight:600;color:var(--ink-soft)}
+.tour h2{margin:.0625rem 0 0;font:800 1.375rem/1.15 var(--display);letter-spacing:-.02em}
+.tour-head .text-btn{align-self:start;font-size:.875rem}
+.tour-note>p{margin:.75rem 0 0;font-size:1rem;line-height:1.5;color:var(--ink);text-wrap:pretty}
+.tour-bar{height:.3125rem;margin:1rem 0 .875rem;border-radius:9px;background:linear-gradient(90deg,#ffa126,#ff6fa8) 0/var(--done,0%) 100% no-repeat #f1ebf0;transition:background-size .45s var(--ease)}
+.tour-do{display:flex;align-items:center;gap:.625rem}
+.tour-do .btn{min-height:3rem;margin-left:auto;padding:0 1.5rem;font-size:1rem}
+.tour-do .round-btn{flex:none;width:3rem;height:3rem;background:#f4f0f5}
 .tour-do .round-btn[hidden],.tour .text-btn[hidden]{display:none}
-.tour-dots{display:flex;gap:.125rem}
-.tour-dots button{width:1.25rem;height:1.75rem;padding:0;border:0;background:none;cursor:pointer}
-.tour-dots button::before{content:"";display:block;width:.5rem;height:.5rem;margin:auto;border-radius:999px;background:#d5cedb;transition:width .3s var(--ease),background-color .3s}
-.tour-dots [aria-current=step]::before{width:1.25rem;background:var(--ink)}
-.flip{animation:flip .42s var(--ease) both}
-@keyframes flip{from{opacity:0;transform:translateX(calc(var(--way)*2.25rem))}}
 .prefs-top .tour-open{margin-left:auto}.prefs-top .tour-open+*{margin-left:0}
 @media (max-width:760px){
   .demo-fill{min-height:4.25rem;margin-bottom:1.25rem;grid-template-columns:2.75rem 1fr;gap:.75rem;padding:.625rem 1rem .625rem .75rem;border-radius:1.5rem}
   .demo-bolt{width:2.75rem;height:2.75rem}.demo-fill strong{font-size:1.25rem}.demo-fill span span{font-size:.875rem}
   body.guest #you-line{display:none}
   .prefs-top .tour-open{display:none!important}.prefs-top .tour-open+*{margin-left:auto}.prefs-top{order:-2}.tour-row{order:-1}
-  .tour{grid-template:minmax(8rem,27%) minmax(0,1fr) auto/minmax(0,1fr);width:calc(100vw - 24px);height:min(46rem,calc(100dvh - 24px))}
-  .tour-side{grid-row:1;place-items:stretch;min-height:0}.tour-art{height:100%;min-height:0;padding:.75rem;grid-template-rows:minmax(0,1fr)}.tour-art img{height:100%;max-height:none;min-height:0;width:100%;max-width:none}
-  .tour-art.faces,.tour-art.six{grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.375rem;padding:.625rem 1.25rem}.tour-art.faces img,.tour-art.six img{height:100%;max-width:100%;padding:.125rem}
-  .tour-words{padding:1rem 1.25rem .25rem}.tour-top{margin-bottom:.375rem}.tour h2{font-size:1.5rem}.tour-page>p{font-size:1rem}
-  .tour ul{gap:.625rem;margin-top:1rem}.tour-do{gap:.5rem;padding:.75rem 1.25rem 1.125rem}.tour-do .btn{min-height:3rem;padding:0 1.25rem;font-size:1rem}.tour-do .round-btn{width:3rem;height:3rem}
-  .tour-dots button{width:1rem}.tour-dots [aria-current=step]::before{width:1rem}
 }
 .tour-row{display:none}
 @media (max-width:760px){.tour-row{display:flex!important;align-items:center;justify-content:center;gap:.625rem;min-height:3.25rem;font-size:1rem;background:var(--white)}}
-.tour-icon:has(circle[fill=currentColor]){color:#12b552}
 @media (max-width:760px) and (min-height:700px){#next{position:sticky;z-index:2;bottom:.875rem;box-shadow:0 0 0 .5rem #f4f2ee}}
 #chat-form{align-items:flex-end}.chat-line{align-items:flex-end}.side-talk .writer{min-height:2.875em;padding-block:.6875em}
