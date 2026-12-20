@@ -253,6 +253,7 @@ function paintSeen() {
   const text = seenText(), here = isHere();
   $("chat-seen").textContent = text;
   $("chat-seen").classList.toggle("online", here);
+  if (!$("their-here")) return; // Home has not been drawn yet
   $("their-here").textContent = here ? "Online" : live && !shared.joined ? "Not here yet" : "Offline";
   $("their-here").classList.toggle("on", here);
 }

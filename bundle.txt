@@ -1,0 +1,23 @@
+# app.html loads coo.js and coo.css. They are these files, joined in this order and made smaller.
+style.css
+app.css
+games.css
+movie.css
+account.js
+birthday.js
+calendar.js
+ribbon.js
+cities.js
+together.js
+home.js
+games.js
+movie.js
+notify.js
+sound.js
+words.js
+threads.js
+kabus.js
+talk.js
+tour.js
+app.js
+buttons.js

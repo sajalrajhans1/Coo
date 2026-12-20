@@ -187,7 +187,7 @@ function showStep(name, focus = true) {
   if (name === "partner" && !live) showDemo();
   atStep = name;
   const list = stepsNow(), n = list.indexOf(name);
-  const scenes = [...document.querySelectorAll(".scene")], bring = (i) => { const s = scenes[i]; if (s && !s.getAttribute("src")) s.src = s.dataset.src; };
+  const scenes = [...document.querySelectorAll(".scene")], bring = (i) => { const s = scenes[i]; if (s && !s.getAttribute("src")) { s.src = s.dataset.src; s.alt = s.dataset.alt; } }; // no alt until there is a picture: the host swaps out images that have words but no source
   bring(SCENES[name]); // this page's picture now, the next one a moment later
   setTimeout(() => { bring(SCENES[list[n + 1]]); if (name === "partner" || name === "invite" || name === "cities") for (const i of $("making").querySelectorAll("img")) i.loading = "eager"; }, 500);
   scenes.forEach((s, i) => { const on = i === SCENES[name]; s.classList.toggle("on", on); s.ariaHidden = String(!on); });
