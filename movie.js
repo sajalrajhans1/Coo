@@ -542,6 +542,6 @@ const Movie = (() => {
     addEventListener("pagehide", () => { if (film) saveNight(); send("off"); });
   }
 
-  return { init, ping: () => send("new"), paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello"), online: isOnline, start: (next) => { go("movie"); open(next); }, films: FILMS, fillChat, playing: () => Boolean(film) && phase === "on", seated: () => Boolean(film) && demoHere && phase !== "end", say: (t) => send("gsay", { t }),
+  return { init, ping: () => send("new"), paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello"), online: isOnline, start: (next) => { go("movie"); open(next); }, films: FILMS, fillChat, playing: () => Boolean(film) && phase === "on", seated: () => Boolean(film) && demoHere && phase !== "end", title: () => film?.title ?? "", say: (t) => send("gsay", { t }),
     fromPartner: (t) => { if (film) chatted(false, t); }, typing: (on) => { $("side-typing").hidden = !on; if (on) $("side-chat").scrollTop = $("side-chat").scrollHeight; }, waiting: (game) => { if (!isOnline()) return; send("game", { game }); if (Date.now() - told > 600000) { told = Date.now(); toast(`${yours().n} knows you’re waiting.`); } } };
 })();

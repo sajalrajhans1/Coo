@@ -28,6 +28,7 @@ const Talk = (() => {
       me: mine().n, you: yours().n, mycity: mine().c, city: yours().c, age: demo().age,
       days: left === null ? "too many days" : left > 0 ? plural(left, "day") : "no days at all", km: km ? `${km.toLocaleString("en-IN")} km` : "one street",
       time: now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }), today: now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }),
+      job: demo().job.toLowerCase(), drink: { m: "filter coffee", w: "cutting chai", o: "chai" }[who()] ?? "chai", film: Movie.title?.() || "this film",
       born: home.born ? new Date(`${home.born}T12:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" }) : "You never told me, which is a red flag", ...more,
     };
     return cap(text.replace(/\{(\w+)\}/g, (all, k) => facts[k] ?? all));
@@ -90,7 +91,9 @@ const Talk = (() => {
     if (!s) return odd("dots");
     if (/[\u0900-\u097F]/.test(raw)) return odd("hindi");
     if (/https?:\/\/|www\.|\.com\b/.test(s)) return odd("link");
-    const faces = /^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(raw), sums = /\d\s*[+*x×/÷-]\s*\d/.test(s);
+    const faces = /^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(raw), sums = /\d\s*[+*x×/÷-]\s*\d/.test(s) && !/\/\s*10\b/.test(s);
+    const meant = Chat.meaning(Chat.read(raw), ctx);
+    if (inThread(ctx) && meant && meant.weight >= 4) delete thread[ctx]; // a real question or feeling beats the story
     if (inThread(ctx) && !sums && !words.some(smash)) {
       const kind = faces ? EMOJI.find(([re]) => re.test(raw))?.[1] ?? "any" : reaction(s, words.length), topic = BOOK.find((b) => !BRIEF.has(b.id) && !GENERIC.has(b.id) && b.re.test(s)), question = /\?/.test(s) && words.length > 2;
       if (kind) return follow(ctx, kind);
@@ -101,7 +104,7 @@ const Talk = (() => {
     if (/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(raw)) return /[❤😍🥰😘💕💖💗😻]/u.test(raw) ? entry(BOOK.find((b) => b.id === "hugkiss"), raw, ctx) : /[😂🤣😆😹]/u.test(raw) ? entry(BOOK.find((b) => b.id === "lol"), raw, ctx) : odd("emoji");
     if (/^[?!\s]+$/.test(s)) return odd("question");
     if (/^[.\s…]+$/.test(s)) return odd("dots");
-    const sum = s.match(/(-?\d+(?:\.\d+)?)\s*([+*x×/÷-])\s*(-?\d+(?:\.\d+)?)/);
+    const sum = /\/\s*10\b/.test(s) ? null : s.match(/(-?\d+(?:\.\d+)?)\s*([+*x×/÷-])\s*(-?\d+(?:\.\d+)?)/); // 9/10 is a rating
     if (sum) {
       const [, a, op, b] = sum, x = Number(a), y = Number(b);
       if (/[/÷]/.test(op) && y === 0) return odd("zero");
@@ -113,10 +116,12 @@ const Talk = (() => {
     if (smashed && smashed >= words.length / 2) return odd(/^odd.smash/.test(last[ctx] ?? "") ? "smashAgain" : "smash");
     if (/^[\d\s+()-]+$/.test(s) && s !== "143" && s !== "123") return odd("number");
 
+    const understood = Chat.reply(raw, ctx, deal, fill); // what you mean, in this place, and what they asked you
+    if (understood) return understood;
     const plain = s.replace(/([aeiouy])\1+(?![a-z])/g, "$1"), hit = (list) => [s, plain].reduce((got, v) => got ?? list.find((b) => (!BRIEF.has(b.id) || words.length <= 4) && b.re.test(v)), undefined); // youuu is also you
     const here = ctx === "movie" ? hit(AT_MOVIES) : ctx === "game" ? hit(AT_GAMES) : null;
     if (here) return entry(here, raw, ctx);
-    const found = hit(BOOK);
+    const found = ctx === "dm" ? hit(BOOK) : null; // the old word list knows chat topics, not films or games
 
     const ask = asked[ctx];
     if (ask && Date.now() < ask.until) {
@@ -138,17 +143,8 @@ const Talk = (() => {
     if (found) return entry(found, raw, ctx);
     if (words.length > 45) return odd("long");
 
-    // Nothing fits. Work out what kind of sentence it is.
-    const back = (id, more) => ({ id: `back.${id}`, sure: false, text: fill(deal(`back.${id}`, FALLBACK[id]), more) });
-    const m = s.match(/^(?:i am|im|iam) (.{2,42})$/) ?? null, h = s.match(/^i (?:have|got|ve got) (.{2,42})$/), w = s.match(/^i (?:want|need|would like) (?!to )(.{2,42})$/), to = s.match(/^i (?:want|need|would like|wanna) ?(?:to )?(.{3,42})$/), t = s.match(/^i (?:think|feel like|believe|guess) (?:that )?(.{3,60})$/);
-    for (const [id, x] of [["iam", m], ["ihave", h], ["iwant", w], ["ithink", t], ["iwantto", to]]) if (x && !/\?/.test(s)) { const v = turned(x[1]); return back(id, { x: v, X: cap(v) }); }
-    const first = words[0].replace(/[^a-z]/g, ""), aux = { can: "can", could: "can", would: "can", do: "do", does: "do", did: "do", are: "are", is: "are", am: "are", was: "are", will: "will", shall: "will" };
-    if (FALLBACK[first] && !["ask", "statement"].includes(first) && /^(who|what|when|where|how|which)$/.test(first)) return back(first);
-    if (aux[first] && (/\?$/.test(s) || words.length >= 3)) return back(aux[first]);
-    if (/\?$/.test(s)) return back("ask");
-    if (words.length === 1 && s.length > 3) return odd("oneword");
     if (words.length >= 3 && words.length <= 9 && !GLUE.test(s)) return odd("salad");
-    return back("statement");
+    return Chat.unsure(raw, ctx, deal); // nothing fits: a kind, plain answer for this place
   }
   function entry(b, raw, ctx) {
     const own = b.more[who()] ?? [], list = [...b.replies, ...own], n = raw.replace(/[^\p{L}]/gu, "").length;
@@ -201,6 +197,7 @@ const Talk = (() => {
   function speak(ctx, text, quick) { // one at a time in each place, with real typing time
     const run = runs[ctx], place = PLACES[ctx], still = () => !live && home && run === runs[ctx] && place.open();
     spoke[ctx] = Date.now();
+    Chat.asked(ctx, Kabus.strip(text));
     if (/(did you eat|have you eaten)/i.test(text)) asked[ctx] = { key: "food", until: Date.now() + 120000 };
     else if (/\?["”]?$/.test(Kabus.strip(text)) && !inThread(ctx)) asked[ctx] = { key: "any", until: Date.now() + 60000 };
     return (chain[ctx] = (chain[ctx] ?? Promise.resolve()).then(async () => {
@@ -217,7 +214,7 @@ const Talk = (() => {
       }
     }).catch(() => {}));
   }
-  function hush(ctx) { runs[ctx]++; clearTimeout(waiting[ctx]?.timer); delete waiting[ctx]; delete asked[ctx]; delete thread[ctx]; chain[ctx] = null; PLACES[ctx].type(false); }
+  function hush(ctx) { Chat.forget(ctx); runs[ctx]++; clearTimeout(waiting[ctx]?.timer); delete waiting[ctx]; delete asked[ctx]; delete thread[ctx]; chain[ctx] = null; PLACES[ctx].type(false); }
 
   // You said something. Wait a moment in case you are still typing, then answer the most interesting part.
   function hear(text, ctx = "dm", photos = 0) {

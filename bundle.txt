@@ -17,6 +17,7 @@ sound.js
 words.js
 threads.js
 kabus.js
+chat.js
 talk.js
 tour.js
 app.js
