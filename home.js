@@ -169,7 +169,7 @@ function paintFlight() {
   mood($("my-status"), home.life.status, "Set your status");
   mood($("their-status"), live ? Us.status() : demoLife().status, live && !shared.joined ? "Waiting for them" : `${yours().n} is quiet`);
   $("my-name").textContent = mine().n;
-  $("their-name").textContent = yours().n;
+  paintHour();
   const alone = live && !shared.joined;
   $("flight-title").textContent = alone ? `Waiting for ${yours().n}` : `Kabu is flying to ${yours().n}`;
   document.querySelector(".flight").classList.toggle("alone", alone);
@@ -182,6 +182,17 @@ const icon = (name) => {
   s.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   return s.firstChild;
 };
+
+// When your clocks differ, their time sits beside their name.
+function paintHour() {
+  const zone = Places.zone(yours().c), at = (z) => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", ...(z && { timeZone: z }) });
+  let there = null;
+  try { there = at(zone); } catch { /* a zone this browser does not know */ }
+  const n = yours().n, text = zone && there && there !== at() ? `${there} there` : "", box = $("their-name");
+  if (box.dataset.now === n + text) return;
+  box.dataset.now = n + text;
+  box.replaceChildren(n, ...(text ? [el("small", { textContent: text })] : []));
+}
 
 /* ---------- The other cards ---------- */
 function paintSnap() {

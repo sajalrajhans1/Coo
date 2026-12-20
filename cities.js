@@ -1,4 +1,5 @@
-// Cities: where they are, their state, and other names people type.
+// Places: Indian cities live here. The rest of the world is in assets/places.bin and arrives when someone opens the list.
+// Each city: where it is, its state, another name people type, its country and its time zone.
 const CITIES = {
   Agra: [27.18, 78.01, "Uttar Pradesh"], Ahmedabad: [23.02, 72.57, "Gujarat", "Amdavad"], Ajmer: [26.45, 74.64, "Rajasthan"], Aligarh: [27.89, 78.08, "Uttar Pradesh"],
   Amritsar: [31.63, 74.87, "Punjab"], Bathinda: [30.21, 74.95, "Punjab"], Belagavi: [15.85, 74.5, "Karnataka", "Belgaum"], Bengaluru: [12.97, 77.59, "Karnataka", "Bangalore"],
@@ -28,26 +29,73 @@ const CITIES = {
   Warangal: [17.97, 79.59, "Telangana"],
 };
 
-// Best matches first: the name, then another name for it, then a word inside it, then its state.
-function findCities(text) {
-  const q = text.trim().toLowerCase(), names = Object.keys(CITIES);
-  if (!q) return names;
-  const score = (name) => {
-    const n = name.toLowerCase(), [, , state, also = ""] = CITIES[name];
-    return n.startsWith(q) ? 0 : also.toLowerCase().startsWith(q) ? 1 : n.includes(" " + q) || also.toLowerCase().includes(" " + q) ? 2 : state.toLowerCase().startsWith(q) ? 3 : q.length > 2 && n.includes(q) ? 4 : 9;
+// The whole world: countries, their states, and 31,000 cities. (Names and positions: GeoNames, CC BY 4.0)
+const Places = (() => {
+  const KEPT = "coo.places.v1"; // the cities you two use, so the app knows them before the world arrives
+  for (const c of Object.values(CITIES)) { c[3] ??= ""; c[4] = "India"; c[5] = "Asia/Kolkata"; }
+  const keptNow = () => { try { return JSON.parse(localStorage.getItem(KEPT)) ?? {}; } catch { return {}; } };
+  for (const [k, v] of Object.entries(keptNow())) if (!Object.hasOwn(CITIES, k) && Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) CITIES[k] = v;
+  const flat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f’'.]/g, "").replace(/-/g, " ").replace(/ı/g, "i").toLowerCase();
+  let all = null, countries = null, coming = null; // every city in one list, and country > state > cities
+  const start = () => Object.entries(CITIES).map(([key, [, , state, also, country]]) => ({ key, name: key, state, country, also, size: 6, f: flat(key), fa: flat(also) }));
+  function open(text) {
+    const lines = text.split("\n"), zones = lines[0].slice(1).split(";"), cities = [], map = new Map();
+    let country, state, place;
+    for (const l of lines.slice(1)) {
+      if (l[0] === "=") { country = l.slice(1); map.set(country, new Map()); continue; }
+      if (l[0] === "+") { state = l.slice(1); place = []; map.get(country).set(state, place); continue; }
+      const [name, la, lo, zone, size, other, also = ""] = l.split(";"), key = other || name;
+      if (!Object.hasOwn(CITIES, key) || CITIES[key][4] !== "India") CITIES[key] = [+la, +lo, state, also, country, zones[zone]];
+      const c = { key, name, state, country, also, size: +size, f: flat(name), fa: flat(also) };
+      cities.push(c);
+      place.push(c);
+    }
+    all = cities;
+    countries = map;
+  }
+  // Small enough to carry because it is zipped. Old browsers that cannot unzip it keep the Indian cities.
+  const load = () => coming ??= (async () => {
+    const r = await fetch("./assets/places.bin?v=1");
+    if (!r.ok) throw new Error("places");
+    open(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text());
+  })().catch(() => { setTimeout(() => { coming = null; }, 3000); });
+  async function know(...names) { // makes sure we can measure from these, then remembers them
+    const want = names.filter((n) => typeof n === "string" && n);
+    if (want.some((n) => !Object.hasOwn(CITIES, n))) await load();
+    const kept = Object.fromEntries(want.filter((n) => Object.hasOwn(CITIES, n) && CITIES[n][4] !== "India").map((n) => [n, CITIES[n]]));
+    if (Object.keys(kept).length) try { localStorage.setItem(KEPT, JSON.stringify(Object.fromEntries(Object.entries({ ...keptNow(), ...kept }).slice(-12)))); } catch { /* private mode */ }
+  }
+  // Best matches first: the name, another name for it, a word inside it. Bigger cities win ties.
+  function find(text) {
+    const q = flat(text.trim());
+    if (!q) return [];
+    const [head, ...rest] = q.split(/\s*,\s*/), more = rest.join(" "), hits = [];
+    for (const c of all ?? start()) {
+      const s = c.f === head || c.fa === head ? 0 : c.f.startsWith(head) ? 1 : c.fa && c.fa.startsWith(head) ? 1.5 : c.f.includes(` ${head}`) ? 4 : 9;
+      if (s < 9 && (!more || flat(`${c.state} ${c.country}`).includes(more))) hits.push([s * 3 - c.size, c]);
+    }
+    return hits.sort((a, b) => a[0] - b[0] || a[1].f.localeCompare(b[1].f)).slice(0, 50).map(([, c]) => c);
+  }
+  const lands = (text) => { const q = flat(text.trim()); return q && countries ? [...countries.keys()].filter((c) => flat(c).startsWith(q) || flat(c).includes(` ${q}`)).slice(0, 4) : []; };
+  const states = (text) => { const q = flat(text.trim()); return q.length > 2 && countries ? [...countries].flatMap(([c, m]) => [...m.keys()].filter((s) => s && flat(s).startsWith(q)).map((s) => [c, s])).slice(0, 3) : []; };
+  const full = (key) => { const c = CITIES[key]; return c ? [...new Set([c[2], c[4]])].filter((x) => x && x !== key).join(", ") : ""; };
+  const zone = (key) => CITIES[key]?.[5] ?? null;
+  const home = () => { // the biggest city that keeps the same time as this device
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return /Kolkata|Calcutta/.test(z) || !all ? null : all.filter((c) => zone(c.key) === z).sort((a, b) => b.size - a.size)[0]?.key ?? null;
   };
-  return names.filter((n) => score(n) < 9).sort((a, b) => score(a) - score(b));
-}
+  return { load, know, find, lands, states, full, zone, home, flat, get tree() { return countries; } };
+})();
 
-// Turns a text input into a searchable list. The input always ends up holding a real city.
+// Turns a text input into a list you can search or walk through: country, then state, then city. The input always ends up holding a real city.
 let cityLists = 0;
 function cityPicker(input, start) {
   const make = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-  const list = make("ul", { className: "city-list", id: `cities-${++cityLists}`, popover: "manual", role: "listbox", ariaLabel: "Cities" });
+  const list = make("ul", { className: "city-list", id: `cities-${++cityLists}`, popover: "manual", role: "listbox", ariaLabel: "Places" });
   document.body.append(list);
   input.defaultValue = start;
-  for (const [k, v] of Object.entries({ role: "combobox", "aria-expanded": "false", "aria-controls": list.id, "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false", placeholder: "Search your city" })) input.setAttribute(k, v);
-  let found = [], at = -1, kept = start;
+  for (const [k, v] of Object.entries({ role: "combobox", "aria-expanded": "false", "aria-controls": list.id, "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false", placeholder: "Search any city in the world" })) input.setAttribute(k, v);
+  let found = [], at = -1, kept = start, country = null, state = null;
 
   const isOpen = () => list.matches(":popover-open");
   function place() {
@@ -55,7 +103,7 @@ function cityPicker(input, start) {
     const below = seen.offsetTop + seen.height - f.bottom - 20, above = f.top - seen.offsetTop - 20, up = below < 220 && above > below;
     list.style.width = `${f.width}px`;
     list.style.left = `${f.left}px`;
-    list.style.maxHeight = `${Math.max(120, Math.min(304, up ? above : below))}px`;
+    list.style.maxHeight = `${Math.max(120, Math.min(336, up ? above : below))}px`;
     list.style.top = up ? "auto" : `${f.bottom + 8}px`;
     list.style.bottom = up ? `${innerHeight - f.top + 8}px` : "auto";
   }
@@ -65,29 +113,59 @@ function cityPicker(input, start) {
     const row = found[i] && list.children[i];
     row?.classList.add("on");
     if (row) {
+      const top = row.classList.contains("up") ? 0 : list.querySelector(".up")?.offsetHeight ?? 0; // the way back stays on top
       input.setAttribute("aria-activedescendant", row.id);
-      if (row.offsetTop < list.scrollTop + 8) list.scrollTop = row.offsetTop - 8;
+      if (row.offsetTop < list.scrollTop + top + 8) list.scrollTop = row.offsetTop - top - 8;
       else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight - 8) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight + 8;
     } else input.removeAttribute("aria-activedescendant");
   }
+  const many = (n, one, all) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : all}`;
+  // What to show: the search results, or the next step down from where you are.
+  function rows(q) {
+    const tree = Places.tree, city = (c, small) => ({ name: c.name, small, city: c.key });
+    if (q) return [
+      ...Places.lands(q).map((c) => ({ name: c, small: "Country", go: [c, null] })),
+      ...Places.find(q).map((c) => city(c, c.also && Places.flat(c.also).startsWith(Places.flat(q)) && !c.f.startsWith(Places.flat(q)) ? c.also : Places.full(c.key) || c.country)),
+      ...Places.states(q).map(([c, s]) => ({ name: s, small: c, go: [c, s] })),
+    ];
+    if (!tree) return Object.keys(CITIES).map((k) => ({ name: k, small: CITIES[k][2], city: k }));
+    const counted = (m) => [...m.values()].reduce((n, l) => n + l.length, 0);
+    if (!country) {
+      const here = CITIES[kept]?.[4], one = (c) => ({ name: c, small: many(counted(tree.get(c)), "city", "cities"), go: [c, null] });
+      return [...(tree.has(here) ? [one(here)] : []), ...[...tree.keys()].filter((c) => c !== here).map(one)];
+    }
+    const land = tree.get(country);
+    if (!state && land.size > 1) return [{ name: country, up: [null, null] }, ...[...land].map(([s, l]) => ({ name: s || "Other places", small: many(l.length, "city", "cities"), go: [country, s || " "] }))];
+    const cities = land.size > 1 ? land.get(state === " " ? "" : state) : [...land.values()][0];
+    return [{ name: land.size > 1 ? `${state === " " ? "Other places" : state}, ${country}` : country, up: land.size > 1 ? [country, null] : [null, null] }, ...cities.map((c) => city(c, c.also))];
+  }
+  const NS = "http://www.w3.org/2000/svg";
+  const arrow = (d) => { const s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "icon"); p.setAttribute("d", d); s.append(p); return s; };
   function show(text) {
-    found = findCities(text);
     const q = text.trim();
-    list.replaceChildren(...found.map((name, i) => {
-      const [, , state, also] = CITIES[name], hit = q && name.toLowerCase().startsWith(q.toLowerCase()) ? q.length : 0;
-      const old = !hit && q && also?.toLowerCase().startsWith(q.toLowerCase()); // say why it matched
-      const row = make("li", { id: `${list.id}-${i}`, role: "option", ariaSelected: String(name === kept) },
-        make("span", {}, make("b", { textContent: name.slice(0, hit) }), name.slice(hit)), make("small", { textContent: old ? also : state }));
-      row.onclick = () => choose(name);
+    found = rows(q);
+    list.replaceChildren(...found.map((r, i) => {
+      const hit = q && Places.flat(r.name).startsWith(Places.flat(q)) ? q.length : 0;
+      const row = make("li", { id: `${list.id}-${i}`, role: "option", ariaSelected: String(r.city === kept), className: r.up ? "up" : r.go ? "more" : "" },
+        ...(r.up ? [arrow("m15 18-6-6 6-6")] : []), make("span", {}, make("b", { textContent: r.name.slice(0, hit) }), r.name.slice(hit)), make("small", { textContent: r.small ?? "" }), ...(r.go ? [arrow("m9 18 6-6-6-6")] : []));
+      if (r.up) row.ariaLabel = `Back from ${r.name}`;
+      row.onclick = () => pick(r);
       return row;
     }));
-    if (!found.length) list.append(make("li", { className: "none", textContent: `We don’t have “${q}” yet. Try the nearest big city.` }));
+    if (!found.length) list.append(make("li", { className: "none", textContent: `We can’t find “${q}”. Try the nearest big city.` }));
     if (!isOpen()) { place(); list.showPopover(); input.setAttribute("aria-expanded", "true"); }
     place();
     point(-1);
     list.scrollTop = 0;
-    if (found.length) point(q ? 0 : Math.max(found.indexOf(kept), 0));
-    if (!q && list.children[at]) list.scrollTop = list.children[at].offsetTop - (list.clientHeight - list.children[at].offsetHeight) / 2; // start around the current city
+    const now = found.findIndex((r) => r.city === kept);
+    if (found.length) point(q ? Math.max(0, found.findIndex((r) => r.city)) : now >= 0 ? now : found[0].up && found[1] ? 1 : 0);
+    if (q) list.scrollTop = 0;
+  }
+  function pick(r) {
+    if (r.city) { choose(r.city); return; }
+    [country, state] = r.go ?? r.up;
+    input.value = "";
+    show("");
   }
   function hide() {
     if (isOpen()) list.hidePopover();
@@ -96,17 +174,24 @@ function cityPicker(input, start) {
   }
   function choose(name) {
     input.value = kept = name;
+    Places.know(name);
     hide();
     input.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  const open = () => { if (input.disabled || isOpen()) return; kept = Object.hasOwn(CITIES, input.value) ? input.value : kept; input.select(); show(""); };
+  const open = () => {
+    if (input.disabled || isOpen()) return;
+    kept = Object.hasOwn(CITIES, input.value) ? input.value : kept;
+    country = state = null;
+    input.select();
+    show("");
+    if (!Places.tree) Places.load().then(() => { if (isOpen()) show(input.value === kept ? "" : input.value); });
+  };
   input.addEventListener("click", open);
   input.addEventListener("input", (e) => { e.stopPropagation(); show(input.value); }); // half a name is not a city yet
   input.addEventListener("change", (e) => { if (!Object.hasOwn(CITIES, input.value)) e.stopPropagation(); });
   input.addEventListener("blur", () => { // leaving takes an exact name, or puts the last city back
-    const typed = input.value.trim().toLowerCase();
-    const name = Object.keys(CITIES).find((c) => c.toLowerCase() === typed || (typed && CITIES[c][3]?.toLowerCase() === typed));
-    if (isOpen()) name ? choose(name) : (input.value = kept);
+    const typed = Places.flat(input.value.trim()), best = typed && Places.find(input.value)[0];
+    if (isOpen()) best && (best.f === typed || best.fa === typed || Places.flat(best.key) === typed) && Places.flat(kept) !== typed ? choose(best.key) : (input.value = kept);
     hide();
   });
   input.addEventListener("keydown", (e) => {
@@ -116,7 +201,7 @@ function cityPicker(input, start) {
       else if (found.length) point((at + (e.key === "ArrowDown" ? 1 : -1) + found.length) % found.length);
     } else if (e.key === "Enter" && isOpen()) {
       e.preventDefault();
-      if (found[at]) choose(found[at]);
+      if (found[at]) pick(found[at]);
     } else if (e.key === "Escape" && isOpen()) {
       e.stopPropagation();
       input.value = kept;

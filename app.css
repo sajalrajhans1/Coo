@@ -98,6 +98,9 @@ label input:not([type=radio]):focus-visible,label select:focus-visible,textarea:
 .city-list b{font-weight:700}
 .city-list .on{background:linear-gradient(90deg,#ffe3bb,#ffd9e7)}
 .city-list [aria-selected=true] span{font-weight:700}
+.city-list .icon{flex:none;width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-soft)}
+.city-list span{min-width:0}.city-list .more small{margin-left:auto}.city-list .more{gap:.5rem}.city-list small{flex:0 1 auto;min-width:0}
+.city-list .up{position:sticky;z-index:1;top:-.5rem;justify-content:flex-start;gap:.375rem;margin:-.5rem -.5rem .25rem;padding:.625rem 1rem .5rem .75rem;border-radius:1.5rem 1.5rem 0 0;background:var(--white);font-weight:700;box-shadow:0 1px 0 #f1e8ec}.city-list .up.on{background:#fff1ec}
 .city-list .none{color:var(--ink-soft);cursor:default}
 .cal{width:23rem;padding:1.25rem 1.25rem 1.375rem}
 .cal-top{display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;margin-bottom:.75rem}
@@ -179,6 +182,7 @@ button.card{cursor:pointer}
 button.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:calc(2*var(--u))}
 
 .flight{grid-area:2/1/3/9;display:flex;flex-direction:column;justify-content:space-between;gap:calc(1*var(--u));background:#ffd9c9}
+.end p small{display:block;margin-top:.125em;font-size:.8125em;font-weight:500;white-space:nowrap}
 .flight h2{font-size:calc(1.625*var(--u))}
 .flight-words p{margin-top:calc(.25*var(--u));color:var(--ink)}
 .ends{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:calc(.375*var(--u))}

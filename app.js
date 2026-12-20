@@ -81,7 +81,7 @@ const aboutOf = (p) => ({ sex: Object.hasOwn(SEXES, p?.sex) ? p.sex : null, pic:
 function cleanHome(h) {
   const who = (p) => {
     const n = String(p?.n ?? "").trim().slice(0, 20);
-    return n && Object.hasOwn(CITIES, p?.c) ? { n, c: p.c } : null;
+    return n && typeof p?.c === "string" && p.c ? { n, c: p.c.slice(0, 30) } : null;
   };
   const a = who(h?.a), b = who(h?.b), d = h?.d == null ? null : Number(h.d);
   if (!a || !b || (d !== null && !Number.isFinite(new Date(d).getTime()))) return null;
@@ -93,7 +93,8 @@ const mine = () => home[home.me], yours = () => home[other(home.me)];
 const dayText = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const evening = (text) => new Date(`${text}T18:00`).getTime(); // the countdown ends at 6 in the evening
 const daysTo = (text) => Math.round((new Date(`${text}T00:00`) - new Date(`${dayText(new Date())}T00:00`)) / 86400000);
-function distance(p, q) {
+function distance(p, q) { // in km, or null for a place we cannot find
+  if (!Object.hasOwn(CITIES, p) || !Object.hasOwn(CITIES, q)) return p === q ? 0 : null;
   const r = Math.PI / 180, [la, lo] = CITIES[p], [lb, lp] = CITIES[q];
   const x = Math.sin(((lb - la) * r) / 2) ** 2 + Math.cos(la * r) * Math.cos(lb * r) * Math.sin(((lp - lo) * r) / 2) ** 2;
   return Math.round(12742 * Math.asin(Math.sqrt(x)));
@@ -147,7 +148,7 @@ function speak() {
     invite: `I’ll wait by the letter box for ${partner || "them"}.`,
     you: f.born.value ? birthdayLine(f.born.value) : live ? "Tell me your name. I’ll paint it on the door." : "Coo! I’m Kabu. I carry little messages between two cities.",
     more: f.miss.value ? MISSES[f.miss.value][1] : `Nice to meet you${f.name.value.trim() ? ", " + f.name.value.trim() : ""}. Say chai!`,
-    cities: km ? `${km.toLocaleString("en-IN")} km? I’ve got strong wings.` : "Same city? That’s a short flight for me.",
+    cities: km === null ? "Wherever they are, I’ll find them." : km > 5000 ? `${km.toLocaleString("en-IN")} km? I’ll pack snacks.` : km ? `${km.toLocaleString("en-IN")} km? I’ve got strong wings.` : "Same city? That’s a short flight for me.",
     date: days > 0 ? `${plural(days, "day")} to go. I’ll keep count.` : days === 0 ? "Today? Go and get ready!" : "Pick a day and I’ll keep count.",
     partner: live ? `I’ll save the other window for ${partner || "them"}.` : `Meet ${DEMOS[f.sex.value]?.name ?? "your partner"}! I’ll carry your notes to ${DEMOS[f.sex.value]?.them ?? "them"}.`,
   }[atStep];
@@ -203,6 +204,10 @@ function showStep(name, focus = true) {
   $("cities-line").textContent = joining ? `So you can both see how far Kabu flies.` : "We’ll show the distance between you. Kabu flies it every day.";
   $("cities-title").textContent = joining ? "Where do you live?" : "Which two cities?";
   $("their-city").hidden = joining;
+  if (name === "cities") Places.load().then(() => { // people outside India start from their own part of the world
+    const c = startForm.elements.city, near = Places.home();
+    if (near && c.value === c.defaultValue && atStep === "cities" && !inviter && !document.querySelector(".city-list:popover-open")) { c.value = near; c.dispatchEvent(new Event("change", { bubbles: true })); Places.know(near); }
+  });
   nameNext();
   $("problem").textContent = "";
   speak();
@@ -275,6 +280,7 @@ async function findInviter() {
     const f = startForm.elements;
     f.code.value = code;
     if (!f.name.value) f.name.value = Us.text(who.you, 20);
+    await Places.know(who.yourcity, who.c);
     if (Object.hasOwn(CITIES, who.yourcity)) { f.city.value = who.yourcity; f.city.dispatchEvent(new Event("change", { bubbles: true })); }
     f.partnerCity.value = Object.hasOwn(CITIES, who.c) ? who.c : f.partnerCity.value;
     paintFound();
@@ -478,6 +484,7 @@ function paint() {
 
 function tick() {
   if (!home) return;
+  if (view === "home") paintHour();
   const set = (lead, days, clock) => { $("lead").textContent = lead; $("days").textContent = days; $("clock").textContent = clock; };
   $("until-art").classList.toggle("idle", !home.d || home.d <= Date.now()); // no countdown: phones need the room for words
   if (!home.d) { set("You’ll be together", "Soon", "Add the day in Settings"); return; }
@@ -703,8 +710,9 @@ async function fetchHome() {
     if (home || $("start").hidden) { home = undefined; shared = null; beginOnboarding(); }
     return;
   }
+  await Places.know(data.home.me.c, data.home.you.c);
   const h = data.home, old = shared, first = !home;
-  const who = (p) => ({ n: p.n.trim() || "Your love", c: Object.hasOwn(CITIES, p.c) ? p.c : "Delhi" });
+  const who = (p) => ({ n: p.n.trim() || "Your love", c: p.c || "Delhi" });
   const next = { [h.side]: who(h.me), [other(h.side)]: who(h.you), d: h.meet, me: h.side };
   rev = data.rev;
   shared = h;
