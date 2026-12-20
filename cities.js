@@ -95,7 +95,7 @@ function cityPicker(input, start) {
   document.body.append(list);
   input.defaultValue = start;
   for (const [k, v] of Object.entries({ role: "combobox", "aria-expanded": "false", "aria-controls": list.id, "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false", placeholder: "Search any city in the world" })) input.setAttribute(k, v);
-  let found = [], at = -1, kept = start, country = null, state = null;
+  let found = [], at = -1, kept = start, country = null, state = null, looking = false;
 
   const isOpen = () => list.matches(":popover-open");
   function place() {
@@ -152,7 +152,7 @@ function cityPicker(input, start) {
       row.onclick = () => pick(r);
       return row;
     }));
-    if (!found.length) list.append(make("li", { className: "none", textContent: `We can’t find “${q}”. Try the nearest big city.` }));
+    if (!found.length) list.append(make("li", { className: "none", textContent: looking ? "Looking around the world…" : `We can’t find “${q}”. Try the nearest big city.` }));
     if (!isOpen()) { place(); list.showPopover(); input.setAttribute("aria-expanded", "true"); }
     place();
     point(-1);
@@ -184,7 +184,7 @@ function cityPicker(input, start) {
     country = state = null;
     input.select();
     show("");
-    if (!Places.tree) Places.load().then(() => { if (isOpen()) show(input.value === kept ? "" : input.value); });
+    if (!Places.tree) { looking = true; Places.load().then(() => { looking = false; if (isOpen()) show(input.value === kept ? "" : input.value); }); }
   };
   input.addEventListener("click", open);
   input.addEventListener("input", (e) => { e.stopPropagation(); show(input.value); }); // half a name is not a city yet
