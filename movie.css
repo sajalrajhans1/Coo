@@ -180,3 +180,4 @@
   #films{--gap:calc(.75*var(--u));grid-auto-columns:72%;margin:0 calc(-.875*var(--u));padding:2px calc(.875*var(--u));scroll-padding:calc(.875*var(--u))}
   .night-card{grid-template-columns:6.5em minmax(0,1fr);gap:.75em}.night-words{padding-right:1.5em}.night-stub{width:3em}
 }
+.side-talk:has(.typing-dots:not([hidden])) .chat-empty{display:none}
