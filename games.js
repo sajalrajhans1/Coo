@@ -1,5 +1,5 @@
 // Play: a grid of six games, a "?" that explains each one, and the games themselves.
-// Guests play with their demo partner. Same Brain is shared by real couples; Kabu fills in for the others.
+// Guests play with their demo partner. Real couples share all six: answers stay sealed until you have both given one.
 const GAMES_KEY = "coo.games.v1";
 const GAMES = {
   brain: {
@@ -23,7 +23,7 @@ const GAMES = {
     how: ["{you} has drawn something. Guess it using the letters.", "Then pick a word and draw one back.", "Bad drawings are allowed. They’re better, actually."],
   },
   pillow: {
-    name: "Pillow Talk", kind: "Play together", tone: "#b8c7ea", start: () => pillow(),
+    name: "Pillow Talk", kind: "Play together", tone: "#b8c7ea", start: () => { $("stage").className = ""; pillow(); },
     how: ["One soft question for late at night.", "Write your answer first. That’s what opens {you}’s.", "There’s no score. Read them slowly."],
   },
 };
@@ -46,27 +46,24 @@ function forgetGames() {
 }
 
 /* ---------- Who you play with ---------- */
-const persona = () => (live ? "k" : home.about.sex ?? (home.me === "b" ? "w" : "m"));
-const rival = () => (live ? "Kabu" : yours().n); // who answers in the games a couple can't share yet
-const theirFace = (partner) => {
-  if (!live || partner) return face(other(home.me));
-  const round = el("span", { className: "round" }, el("img", { src: "./assets/art/kabu-hug.webp", alt: "Kabu", width: 560, height: 560 }));
-  round.style.setProperty("--tone", "#ffe3b3");
-  return round;
-};
+const persona = () => (home.about.sex ?? (home.me === "b" ? "w" : "m"));
+const rival = () => yours().n;
+const theirFace = () => face(other(home.me));
 const art = (name, cls = "", alt = "") => el("img", { src: `./assets/art/${name}.webp`, className: cls, alt, draggable: false });
 const tell = (text) => { $("live").textContent = text; };
 
 /* ---------- The grid ---------- */
 function paintPlay() {
+  const turns = live ? Us.waiting() : [];
   $("lobby-title").textContent = `Play with ${yours().n}`;
   $("deck").replaceChildren(...Object.entries(GAMES).map(([id, g]) => {
     const card = el("article", { className: `card game-card${g.bleed ? " bleed" : ""}` },
       art(`game-${id}`),
-      el("button", { type: "button", className: "ask", textContent: "?", ariaLabel: `How to play ${g.name}`, onclick: () => explain(id) }),
+      el("button", { type: "button", className: "how-btn", textContent: "?", ariaLabel: `How to play ${g.name}`, onclick: () => explain(id) }),
       el("div", { className: "game-foot" }, el("div", {}, el("h2", { textContent: g.name }), el("p", { textContent: g.kind })),
         el("button", { type: "button", className: "play-go", textContent: "Play", ariaLabel: `Play ${g.name}`, onclick: () => openGame(id) })));
     card.style.setProperty("--tone", g.tone);
+    if (turns.includes(id)) card.append(el("span", { className: "your-turn", textContent: id === "doodle" ? "New doodle" : "Your turn" }));
     return card;
   }));
   const today = Object.keys(GAMES)[Math.floor(Date.now() / 86400000) % 6], card = $("today-game"); // Home suggests a different game each day
@@ -83,8 +80,8 @@ function explain(id) {
   $("how-name").textContent = g.name;
   $("how-kind").textContent = g.kind === "Play together" ? "Play together, on a call if you can" : "Take turns, whenever you’re free";
   $("how-steps").replaceChildren(...g.how.map((t) => el("li", { textContent: t.replace("{you}", rival()) })));
-  $("how-kabu").hidden = !live || id === "brain";
-  $("how-kabu").textContent = `For now, Kabu plays in ${yours().n}’s place.`;
+  $("how-kabu").hidden = !live || shared.joined;
+  $("how-kabu").textContent = `You can start now. ${yours().n} plays when they join.`;
   $("how-play").textContent = playing ? "Got it" : "Play";
   $("how-play").onclick = () => { $("how").close(); if (!playing) openGame(id); };
   $("how").showModal();
@@ -106,7 +103,7 @@ function openGame(id) {
   if (!live) { Guestmate.wake(); Talk.game("start"); }
   Notes.drop("game");
   Notes.drop("turn");
-  if (live && id === "brain") Movie.waiting(id); // the one game real couples share so far
+  if (live) Movie.waiting(id);
 }
 function closeGame() {
   if (!current) return;
@@ -116,6 +113,7 @@ function closeGame() {
   $("stage").replaceChildren();
   $("arena").hidden = true;
   $("lobby").hidden = false;
+  if (live) paintPlay(); // whose turn it is may have changed
 }
 function stage(cls, ...kids) {
   const mark = ++run;
@@ -142,9 +140,9 @@ function finish({ good, score, title, line, again = "Play again", replay, extra 
   tell(`${score ? `${score}. ` : ""}${title}. ${line}`);
 }
 // One of the two of you, beside the game: portrait, name and a number or speech bubble.
-function player(me, partner) {
+function player(me) {
   const says = el("p", { className: "says", hidden: true }), points = el("strong", { className: "points" });
-  const node = el("div", { className: `player ${me ? "me" : "you"}` }, says, el("div", { className: "face" }, me ? face(home.me) : theirFace(partner)), el("p", { className: "who", textContent: me ? mine().n : partner ? yours().n : rival() }), points);
+  const node = el("div", { className: `player ${me ? "me" : "you"}` }, says, el("div", { className: "face" }, me ? face(home.me) : theirFace()), el("p", { className: "who", textContent: me ? mine().n : rival() }), points);
   return { node, points, say: (text, match) => { says.textContent = text; says.classList.toggle("match", Boolean(match)); says.hidden = false; } };
 }
 function dots(marks, n) {
@@ -171,6 +169,22 @@ const ROUNDS = [
    ["Songs for the drive?", ["Old Bollywood", "Indie", "Whatever is loudest"]],
    ["Who steals the blanket?", ["{me}", "{you}", "It’s a fair fight"]],
    ["Our home one day has…", ["A dog", "A huge kitchen", "A balcony full of plants"]]],
+  // from here on only for real couples: demo partners have no answers for these
+  [["Our song is…", ["Slow and sad", "One we can shout", "We can’t agree on one"]],
+   ["Who is the better cook?", ["{me}", "{you}", "The delivery app"]],
+   ["First thing to buy for our home?", ["A very good mattress", "A speaker", "Too many mugs"]],
+   ["Late night craving?", ["Maggi", "Ice cream", "Leftovers, standing at the fridge"]],
+   ["Who takes longer to get ready?", ["{me}", "{you}", "It depends on the socks"]]],
+  [["Our love language?", ["Food", "Voice notes", "Annoying each other"]],
+   ["Who cries at movies?", ["{me}", "{you}", "Both, and we deny it"]],
+   ["A perfect Sunday?", ["Nothing at all", "Breakfast out", "One big plan, cancelled"]],
+   ["Who remembers dates?", ["{me}", "{you}", "Coo does"]],
+   ["We’d survive a zombie attack by…", ["Running", "Hiding with snacks", "We would not survive"]]],
+  [["Best seat on a train?", ["Window", "Aisle", "Upper berth, forever"]],
+   ["Who is the big spoon?", ["{me}", "{you}", "We take turns"]],
+   ["Our worst habit?", ["One more episode", "Replying in our heads", "Ordering too much"]],
+   ["Who would win a staring contest?", ["{me}", "{you}", "We’d both laugh"]],
+   ["In ten years we’re…", ["Still stealing fries", "Living near the hills", "Arguing about curtains"]]],
 ];
 const QUESTIONS = [0, 1, 2, 3, 4];
 let round = 0;
@@ -182,17 +196,32 @@ const tally = (r) => {
   return { left: QUESTIONS.filter((q) => shared.mine[`${r}.${q}`] === undefined), both: both.length, score: both.filter((q) => shared.mine[`${r}.${q}`] === shared.theirs[`${r}.${q}`]).length };
 };
 function brain() {
-  if (!live) { round = book().brain % ROUNDS.length; brainAsk(0, []); return; }
+  if (!live) { round = book().brain % demo().picks.length; brainAsk(0, []); return; }
   const all = ROUNDS.map((_, r) => tally(r)), at = all.findIndex((t) => t.left.length);
   if (at >= 0) round = at;
   if (at === 0) { brainAsk(all[0].left[0], []); return; }
-  const lines = all.flatMap((t, r) => (t.left.length ? [] : [el("span", { textContent: `Round ${r + 1}: ${t.both === 5 ? `${t.score}/5` : `waiting for ${yours().n}`}` })]));
-  stage("ending waiting-on", art("kabu-hug", "cheer"), el("div", {}, el("h2", { textContent: at < 0 ? "You’ve answered every question" : "Ready for another round?" }), el("p", { className: "tally" }, ...lines),
-    el("div", { className: "go-on" }, ...(at < 0 ? [] : [button(`Play round ${at + 1}`, "btn-dark", () => brainAsk(all[at].left[0], []))]), allGames(at < 0 ? "btn-dark" : "btn-light"))));
+  roundList(all, 5, (r) => { round = r; brainAsk(all[r].left[0], []); });
 }
-function brainNews() { if (current === "brain" && $("stage").classList.contains("waiting-on")) brain(); }
+// The rounds a couple has answered so far, and the next one to play.
+function roundList(all, per, play) {
+  const at = all.findIndex((t) => t.left.length), you = yours().n;
+  const lines = all.flatMap((t, r) => (t.left.length ? [] : [el("span", { textContent: `Round ${r + 1}: ${t.both === per ? `${t.score}/${per}` : `waiting for ${you}`}` })]));
+  stage("ending waiting-on", art("kabu-hug", "cheer"), el("div", {}, el("h2", { textContent: at < 0 ? "You’ve answered every question" : lines.length ? "Ready for another round?" : "Ready?" }), el("p", { className: "tally" }, ...lines),
+    el("div", { className: "go-on" }, ...(at < 0 ? [] : [button(`Play round ${at + 1}`, "btn-dark", () => play(at))]), allGames(at < 0 ? "btn-dark" : "btn-light"))));
+}
+// Something changed in a couple's games: refresh what is on screen.
+function gameNews(old, h) {
+  const same = (...keys) => keys.every((k) => JSON.stringify(k(old)) === JSON.stringify(k(h)));
+  if (view === "play" && !current) paintPlay();
+  if (current === "four" && !same((x) => x.four)) fourNews?.();
+  if (!$("stage").classList.contains("waiting-on")) return;
+  if (current === "brain" && !same((x) => x.mine, (x) => x.theirs)) brain();
+  if (current === "likely" && !same((x) => x.my?.likely, (x) => x.their?.likely)) likely();
+  if (current === "pillow" && !same((x) => x.their?.pillow)) pillow();
+  if (current === "doodle" && !same((x) => x.their?.doodle, (x) => x.their?.guess)) doodle();
+}
 function brainAsk(i, marks) {
-  const [q, options] = ROUNDS[round][i], me = player(true), you = player(false, true), next = el("div", { className: "next" });
+  const [q, options] = ROUNDS[round][i], me = player(true), you = player(false), next = el("div", { className: "next" });
   const picks = options.map((o, n) => el("button", { type: "button", className: "pick", textContent: word(o), onclick: () => choose(n) }));
   const here = stage("quiz", me.node, el("div", { className: "mid" }, dots(marks, 5), el("h2", { textContent: q }), el("div", { className: "picks" }, ...picks), next), you.node);
   async function choose(n) {
@@ -245,11 +274,26 @@ const LIKELY = [
   ["fall asleep in the middle of a movie", "burn the Maggi", "cry at the airport", "pack the night before a trip", "start a dance in the kitchen", "forget where the keys are", "say “I miss you” first"],
   ["order food right after eating", "make friends with every street dog", "reply after three business days", "get lost with Google Maps open", "keep every movie ticket", "laugh in a serious moment", "book the train tickets on time"],
   ["sing loudly in an auto", "steal food from the other plate", "wake up before the alarm", "win an argument and still say sorry", "spend too long choosing a movie", "take a photo of the sky", "plan a surprise visit"],
+  // from here on only for real couples
+  ["hide the last piece of chocolate", "cry at a wedding", "lose their phone while holding it", "talk to a plant", "buy something because it was on sale", "fall for a prank call", "text first after a fight"],
+  ["order for both of you without asking", "become friends with the auto driver", "forget the umbrella", "send a 4 minute voice note", "get emotional about an old photo", "sleep on someone’s shoulder in a bus", "say “five minutes” and mean forty"],
+  ["adopt a cat by accident", "learn a dance for a wedding", "keep 61 tabs open", "eat dessert first", "remember what you wore on the first date", "win at cards and never stop talking about it", "want to leave the party early"],
 ];
 // Who each partner votes for: y is you, m is themself.
-const VOTES = { m: ["ymymmyy", "mmymmyy", "mymymmy"], w: ["myymymm", "ymmyymy", "ymmyymm"], o: ["yymymym", "ymyymmy", "myyymmy"], k: ["yymyymy", "yymyymy", "yyymymy"] };
-function likely(i = 0, marks = [], given = []) {
-  const r = book().likely % LIKELY.length, me = home.me, theyPickMe = VOTES[persona()][r][i] === "y", next = el("div", { className: "next" });
+const SEVEN = [0, 1, 2, 3, 4, 5, 6];
+const votesOf = (r) => { // a couple's round: what is left for you, and where you agree
+  const at = (i) => `${r}.${i}`, both = SEVEN.filter((i) => Us.my("likely", at(i)) && Us.their("likely", at(i)));
+  return { left: SEVEN.filter((i) => !Us.my("likely", at(i))), both: both.length, score: both.filter((i) => Us.my("likely", at(i)).p === Us.their("likely", at(i)).p).length };
+};
+const VOTES = { m: ["ymymmyy", "mmymmyy", "mymymmy"], w: ["myymymm", "ymmyymy", "ymmyymm"], o: ["yymymym", "ymyymmy", "myyymmy"] };
+function likely(i = -1, marks = [], given = [], r = 0) {
+  if (i < 0) { // a fresh start
+    if (!live) { likely(0, [], [], book().likely % VOTES.m.length); return; }
+    const all = LIKELY.map((_, n) => votesOf(n));
+    if (all[0].left.length === 7) likely(0, [], [], 0); else roundList(all, 7, (n) => likely(all[n].left[0], [], [], n));
+    return;
+  }
+  const me = home.me, next = el("div", { className: "next" });
   const name = (isMe) => (isMe ? mine() : yours()).n;
   const vote = (isMe) => el("button", { type: "button", className: "vote", ariaLabel: name(isMe), onclick: () => choose(isMe) }, el("span", { className: "face" }, face(isMe ? me : other(me))), el("strong", { textContent: name(isMe) }), el("span", { className: "chips-in" }));
   const both = [vote(true), vote(false)], chip = (isMe, who, cls) => both[isMe ? 0 : 1].lastChild.append(el("em", { className: cls, textContent: who }));
@@ -258,23 +302,44 @@ function likely(i = 0, marks = [], given = []) {
     both.forEach((b) => { b.disabled = true; });
     both[isMe ? 0 : 1].classList.add("picked");
     chip(isMe, "You", "mine");
+    if (live) { voted(isMe); return; }
+    const theyPickMe = VOTES[persona()][r][i] === "y";
     await wait(calm.matches ? 0 : 750);
     if (!here()) return;
     chip(theyPickMe, rival(), "theirs");
     Talk.game(isMe ? "likely.me" : "likely.them", 0.5);
     Sound.play(isMe === theyPickMe ? "match" : "miss");
     const match = isMe === theyPickMe, line = match ? `You both said ${name(isMe)}` : "You two need to talk about this", all = [...marks, match], votes = [...given, isMe];
-    const on = button(i < 6 ? "Next" : "See how it went", "btn-dark", () => (i < 6 ? likely(i + 1, all, votes) : end(all, votes)));
+    const on = button(i < 6 ? "Next" : "See how it went", "btn-dark", () => (i < 6 ? likely(i + 1, all, votes, r) : end(all, votes)));
+    next.append(el("p", { textContent: line }), on);
+    tell(line);
+    on.focus({ preventScroll: true });
+  }
+  async function voted(isMe) { // your partner votes in their own time
+    try { await Us.keepIt("likely", `${r}.${i}`, { p: isMe ? me : other(me) }); } catch (err) {
+      both.forEach((b) => { b.disabled = false; b.classList.remove("picked"); b.lastChild.replaceChildren(); });
+      toast(err.message, "cry");
+      return;
+    }
+    if (!here()) return;
+    const reply = Us.their("likely", `${r}.${i}`)?.p, known = reply === "a" || reply === "b", match = known && (reply === me) === isMe, t = votesOf(r);
+    if (known) { await wait(calm.matches ? 0 : 600); if (!here()) return; chip(reply === me, rival(), "theirs"); Sound.play(match ? "match" : "miss"); }
+    const line = match ? `You both said ${name(isMe)}` : known ? "You two need to talk about this" : `${yours().n} hasn’t voted yet`, done = t.both === 7;
+    const on = button(t.left.length ? "Next" : done ? "See how it went" : "Finish", "btn-dark", () => {
+      if (t.left.length) likely(t.left[0], [...marks, match], [], r);
+      else if (done) end(Array.from({ length: 7 }, (_, k) => k < t.score), SEVEN.map((k) => Us.my("likely", `${r}.${k}`).p === me));
+      else { counted(); likely(); toast(`Your votes are in. We’ll show the score when ${yours().n} has played.`); }
+    });
     next.append(el("p", { textContent: line }), on);
     tell(line);
     on.focus({ preventScroll: true });
   }
   function end(all, votes) {
     const agreed = all.filter(Boolean).length, forMe = votes.filter(Boolean).length;
-    note({ likely: r + 1 });
+    if (!live) note({ likely: r + 1 });
     Talk.game("after");
     finish({
-      good: agreed >= 4, score: `${agreed}/7`, again: "Play another round", replay: () => likely(),
+      good: agreed >= 4, score: `${agreed}/7`, again: live ? "See our rounds" : "Play another round", replay: () => likely(),
       title: agreed === 7 ? "You agree on everything" : agreed >= 4 ? "You mostly agree" : "Let the arguing begin",
       line: forMe > 3 ? `You picked yourself ${forMe} times. Very honest of you.` : `You picked ${yours().n} ${7 - forMe} times. Bold.`,
     });
@@ -329,7 +394,65 @@ function theirMove(b) {
   }
   return best.c;
 }
+// A couple's board lives in the database, which checks whose turn it is and who has won. Your coins are always the same colour to you.
+let fourNews = null;
+function fourShared() {
+  const you = yours().n, me = player(true), them = player(false), coins = el("div", { className: "coins" }), status = el("p", { className: "turn" }), again = el("div", { className: "next" });
+  status.setAttribute("role", "status");
+  const columns = Array.from({ length: 7 }, (_, c) => el("button", { type: "button", ariaLabel: `Column ${c + 1}`, onclick: () => drop(c) }, art("coin-a")));
+  const here = stage("quiz fourbox", me.node, el("div", { className: "mid" }, status, el("div", { className: "board" }, coins, el("div", { className: "board-face" }), el("div", { className: "columns" }, ...columns)), again), them.node);
+  const game = () => { const f = shared.four ?? {}; return { board: /^[.ab]{42}$/.test(f.board) ? f.board : ".".repeat(42), turn: f.turn ?? home.me, over: f.over ?? null, a: Number(f.a) || 0, b: Number(f.b) || 0 }; };
+  let shown = ".".repeat(42), busy = false, ended = Boolean(game().over);
+  const put = (at, who, falling) => {
+    const coin = art(`coin-${who === home.me ? "a" : "b"}`, falling ? "falls" : ""), r = Math.floor(at / 7) + 1;
+    coin.style.cssText = `grid-area:${r}/${(at % 7) + 1};--drop:${r}`;
+    coin.dataset.at = at;
+    coins.append(coin);
+  };
+  function show(first) {
+    const g = game(), fell = [...g.board].map((v, i) => (v !== shown[i] && v !== "." ? i : -1)).filter((i) => i >= 0);
+    if ([...shown].some((v, i) => v !== "." && v !== g.board[i])) { coins.replaceChildren(); coins.classList.remove("over"); [...g.board].forEach((v, i) => { if (v !== ".") put(i, v); }); ended = false; } // a new game
+    else fell.forEach((i) => put(i, g.board[i], !first && fell.length < 3));
+    if (!first && fell.length && fell.length < 3) setTimeout(() => { if (here()) Sound.play("coin"); }, calm.matches ? 0 : 370);
+    shown = g.board;
+    const mineNow = !g.over && g.turn === home.me;
+    me.points.textContent = plural(g[home.me], "win");
+    them.points.textContent = plural(g[other(home.me)], "win");
+    me.node.classList.toggle("up", mineNow);
+    them.node.classList.toggle("up", !g.over && !mineNow);
+    status.textContent = g.over ? (g.over === "draw" ? "The board is full" : g.over === home.me ? "Four in a row!" : `${you} got four`) : mineNow ? "Your turn" : shared.joined ? `${you}’s turn. They’ll see it next time they’re here.` : `${you} plays when they join.`;
+    columns.forEach((c, i) => { c.disabled = busy || !mineNow || g.board[i] !== "."; });
+    again.replaceChildren();
+    if (!g.over) return;
+    const line = winOf([...g.board]);
+    if (line) { coins.classList.add("over"); for (const i of line) coins.querySelector(`[data-at="${i}"]`)?.classList.add("won"); }
+    if (ended || first) { again.append(button("Rematch", "btn-dark", rematch)); return; }
+    ended = true;
+    const won = g.over === home.me, draw = g.over === "draw";
+    wait(1700).then(() => {
+      if (!here()) return;
+      finish({ good: won, score: `${g[home.me]} : ${g[other(home.me)]}`, again: "Rematch", replay: rematch, title: draw ? "Nobody wins this one" : won ? "You win!" : `${you} wins this one`,
+        line: draw ? "Which means you both get to pick dinner." : won ? `${you} goes first next time.` : "Loser pays for the momos. Or plays again." });
+    });
+  }
+  async function rematch() {
+    try { await call("coo_rematch"); await Us.after(); } catch (err) { toast(err.message, "cry"); return; }
+    if (current === "four") fourShared();
+  }
+  async function drop(c) {
+    if (busy) return;
+    busy = true;
+    const at = fallsTo([...shown], c);
+    if (at >= 0) { put(at, home.me, true); shown = shown.slice(0, at) + home.me + shown.slice(at + 1); setTimeout(() => { if (here()) Sound.play("coin"); }, calm.matches ? 0 : 370); columns.forEach((x) => { x.disabled = true; }); }
+    try { await call("coo_drop", { p_col: c }); await Us.after(); } catch (err) { toast(err.message, "cry"); await sync().catch(() => {}); }
+    busy = false;
+    if (here()) show();
+  }
+  fourNews = () => { if (here() && !busy) show(); };
+  show(true);
+}
 function four() {
+  if (live) { fourShared(); return; }
   const b = [...(book().board ?? ".".repeat(42))];
   if (winOf(b) || !b.includes(".")) b.fill(".");
   const me = player(true), you = player(false), coins = el("div", { className: "coins" }), status = el("p", { className: "turn" });
@@ -404,9 +527,9 @@ function four() {
 }
 
 /* ---------- 4. Momo Snatch ---------- */
-const TARGETS = { m: [17, 21, 19, 24], w: [19, 16, 23, 20], o: [16, 20, 22, 18], k: [12, 17, 15, 21] }; // the score to beat
+const TARGETS = { m: [17, 21, 19, 24], w: [19, 16, 23, 20], o: [16, 20, 22, 18] }; // the score to beat
 function momo() {
-  const goal = TARGETS[persona()][book().momo % 4], me = player(true), you = player(false), clock = el("i"), count = el("p", { className: "count-in" });
+  const last = live ? Us.their("momo") : null, goal = live ? (last ? Math.max(0, Number(last.score) || 0) : null) : TARGETS[persona()][book().momo % 4], me = player(true), you = player(false), clock = el("i"), count = el("p", { className: "count-in" });
   const pots = Array.from({ length: 9 }, (_, i) => el("button", {
     type: "button", className: "pot", ariaLabel: `Steamer ${i + 1}`,
     onpointerdown: (e) => { e.preventDefault(); snatch(i); }, onclick: (e) => { if (!e.detail) snatch(i); }, // a click with no detail came from the keyboard
@@ -415,9 +538,9 @@ function momo() {
   const here = stage("quiz momobox", me.node, el("div", { className: "mid" }, el("div", { className: "timer" }, clock), el("div", { className: "pots" }, ...pots), count, start), you.node);
   const full = new Map();
   let score = 0, on = false;
-  const show = () => { me.points.textContent = score; me.node.classList.toggle("up", score > goal); };
+  const show = () => { me.points.textContent = score; me.node.classList.toggle("up", goal !== null && score > goal); };
   show();
-  you.points.textContent = goal;
+  you.points.textContent = goal ?? "?";
   function snatch(i) {
     const item = full.get(i);
     if (!on || !item) return;
@@ -468,6 +591,17 @@ function momo() {
     clock.style.scale = "0 1";
     await wait(700);
     if (!here()) return;
+    if (live) {
+      const mine = Us.my("momo") ?? {}, before = Number(mine.best) || 0, best = Math.max(before, score);
+      try { await Us.keepIt("momo", "", { score, best, n: (Number(mine.n) || 0) + 1, saw: Number(last?.n) || 0 }); } catch (err) { toast(err.message, "cry"); }
+      if (!here()) return;
+      finish({
+        good: goal === null || score > goal, score: goal === null ? String(score) : `${score} : ${goal}`, replay: momo, again: "Go again",
+        title: goal === null ? "That’s the score to beat" : score > goal ? "More momos for you!" : score === goal ? "A perfect tie" : `${rival()} ate more`,
+        line: goal === null || score > goal ? `${rival()} will see it and want revenge.` : before && score > before ? `${plural(score, "momo")} is your new best.` : `Your best so far is ${best}. Watch out for the chillies.`,
+      });
+      return;
+    }
     const old = book().best, best = Math.max(old, score), record = old > 0 && score > old;
     note({ momo: book().momo + 1, best });
     Talk.game(score > goal ? "win" : score === goal ? "draw" : "lose");
@@ -488,9 +622,16 @@ const CRAYONS = { Black: "#2b2130", Red: "#e0393f", Orange: "#ff8a2b", Yellow: "
 const mix = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
 const bare = (key) => DOODLES[key].replace(/^(an?|the) /, "");
 function doodle() {
-  const keys = Object.keys(DOODLES), shift = { m: 0, w: 4, o: 8, k: 2 }[persona()], key = keys[(book().doodle * 5 + shift) % keys.length], name = bare(key), answer = name.replace(" ", "").toUpperCase();
+  if (!live) { const keys = Object.keys(DOODLES), shift = { m: 0, w: 4, o: 8 }[persona()], key = keys[(book().doodle * 5 + shift) % keys.length]; guessIt({ name: bare(key), said: DOODLES[key], pic: () => art(`doodle-${key}`, "sketch", `A doodle by ${rival()}`) }); return; }
+  const [first] = Us.doodles();
+  if (!first) { pickWord(null); return; }
+  const [slot, d] = first, name = d.w.toLowerCase().replace(/[^a-z ]/g, "").trim() || "doodle";
+  guessIt({ name, said: `a ${name}`, slot, pic: () => el("img", { src: photoUrl(d.p), className: "sketch", alt: `A doodle by ${rival()}`, draggable: false }) });
+}
+function guessIt(it) { // it: the word, the picture, and for real couples where it is kept
+  const { name } = it, answer = name.replace(" ", "").toUpperCase();
   const spare = mix([..."AEIOURSTLNMKPDG"]).slice(0, Math.max(3, 10 - answer.length)), slots = [...answer].map((_, i) => el("span", { className: i === name.indexOf(" ") ? "slot gap" : "slot" }));
-  const filled = [], line = el("p", { className: "hint", textContent: `${answer.length} letters${name.includes(" ") ? ", two words" : ""}` }), row = el("div", { className: "slots" }, ...slots), sketch = art(`doodle-${key}`, "sketch", `A doodle by ${rival()}`);
+  const filled = [], line = el("p", { className: "hint", textContent: `${answer.length} letters${name.includes(" ") ? ", two words" : ""}` }), row = el("div", { className: "slots" }, ...slots), sketch = it.pic();
   line.setAttribute("role", "status");
   const tiles = mix([...answer, ...spare]).map((ch) => el("button", { type: "button", className: "tile", textContent: ch, onclick: (e) => add(e.currentTarget) }));
   const text = (t, onclick) => el("button", { type: "button", className: "text-btn", textContent: t, onclick });
@@ -527,9 +668,10 @@ function doodle() {
     slots.forEach((s, i) => { s.textContent = answer[i]; });
     row.className = `slots ${right ? "right" : ""}`;
     sketch.style.animation = "none";
-    title.textContent = right ? "You got it!" : `It’s ${DOODLES[key]}`;
+    title.textContent = right ? "You got it!" : `It’s ${it.said}`;
     line.textContent = right ? `You can read ${rival()}’s mind. And handwriting.` : "It was a very good try. From both of you.";
-    const on = button("Now draw one back", "btn-dark btn-cta", () => pickWord(key));
+    if (it.slot) Us.keepIt("guess", it.slot, { right }).catch(() => {});
+    const on = button("Now draw one back", "btn-dark btn-cta", () => pickWord(it));
     tray.replaceWith(on);
     help.remove();
     tell(`${title.textContent} ${name}`);
@@ -544,8 +686,8 @@ function doodle() {
   addEventListener("keydown", typing);
 }
 function pickWord(theirs) {
-  const words = mix(DRAW).slice(0, 3);
-  stage("quiz pick-word", el("div", { className: "mid" }, el("h2", { textContent: "Your turn to draw" }), el("p", { textContent: "Pick a word and keep it secret." }),
+  const words = mix(DRAW).slice(0, 3), mine = live && !theirs ? Object.keys(Us.all("my", "doodle")).filter((slot) => !Us.all("their", "guess")[slot]).length : 0;
+  stage("quiz pick-word", el("div", { className: "mid" }, el("h2", { textContent: theirs ? "Your turn to draw" : `Draw something for ${rival()}` }), el("p", { textContent: mine ? `${rival()} still has ${plural(mine, "doodle")} of yours to guess. One more?` : "Pick a word and keep it secret." }),
     el("div", { className: "picks" }, ...words.map((w) => el("button", { type: "button", className: "pick", textContent: w[0].toUpperCase() + w.slice(1), onclick: () => draw(w, theirs) })))));
   $("stage").querySelector(".pick").focus({ preventScroll: true });
 }
@@ -587,7 +729,13 @@ function draw(name, theirs) {
     box.setAttribute("role", "group");
     return box;
   };
-  const send = button(`Send to ${rival()}`, "btn-dark btn-cta", () => sentDoodle(name, canvas.toDataURL("image/jpeg", 0.85), theirs));
+  const send = button(`Send to ${rival()}`, "btn-dark btn-cta", async () => {
+    if (!live) { sentDoodle(name, canvas.toDataURL("image/jpeg", 0.85), theirs); return; }
+    const small = el("canvas", { width: 520, height: 520 });
+    small.getContext("2d").drawImage(canvas, 0, 0, 520, 520);
+    const src = small.toDataURL("image/jpeg", 0.8);
+    if (await trying(send, (m) => toast(m, "cry"), async () => Us.keepIt("doodle", Date.now().toString(36), { w: name, p: await Us.upload(src) }))) sentDoodle(name, src, theirs);
+  });
   stage("studio drawing", el("figure", { className: "paper" }, canvas),
     el("div", { className: "side-of" }, el("h2", {}, el("small", { textContent: "Draw this" }), name),
       group("crayons", "Colours", Object.entries(CRAYONS).map(([t, c]) => [t, `--c:${c}`, () => { colour = c; }])),
@@ -596,12 +744,12 @@ function draw(name, theirs) {
   Talk.game("doodle.draw", 0.8);
 }
 function sentDoodle(name, src, theirs) {
-  note({ doodle: book().doodle + 1 });
+  if (!live) note({ doodle: book().doodle + 1 });
   const print = (img, who, text) => el("figure", { className: "paper small" }, img, el("figcaption", {}, who, text));
   finish({
-    good: true, title: "Both straight to the fridge door", again: "Guess another", replay: doodle,
-    line: live ? `Kabu loves your ${name}. He’s keeping it.` : `${yours().n} is guessing your ${name} in the chat.`,
-    extra: el("div", { className: "pair-of" }, print(art(`doodle-${theirs}`), theirFace(), bare(theirs)), print(el("img", { src, alt: `Your drawing of ${name}` }), face(home.me), name)),
+    good: true, title: theirs ? "Both straight to the fridge door" : "Straight to the fridge door", again: live ? (Us.doodles().length ? "Guess another" : "Draw another") : "Guess another", replay: doodle,
+    line: live ? `${yours().n} gets to guess it the next time they’re here.` : `${yours().n} is guessing your ${name} in the chat.`,
+    extra: el("div", { className: "pair-of" }, ...(theirs ? [print(Object.assign(theirs.pic(), { className: "" }), theirFace(), theirs.name)] : []), print(el("img", { src, alt: `Your drawing of ${name}` }), face(home.me), name)),
   });
   $("stage").classList.add("gallery");
   if (!live) Talk.guess(name);
@@ -609,36 +757,56 @@ function sentDoodle(name, src, theirs) {
 
 /* ---------- 6. Pillow Talk ---------- */
 const PILLOW = [
-  ["What’s a small thing I do that makes you feel loved?", { m: "You send me the weather in my own city. I have a window. I still love it.", w: "You wait on the call until I’ve locked the door. Every single time.", o: "You remember the names of my friends. Even the ones I’ve only mentioned once.", k: "You hide notes in my envelope. It makes my bag feel important." }],
-  ["Which day with me would you live again?", { m: "The day we missed the bus and walked home instead. My feet hurt and I didn’t want it to end.", w: "The power cut. Two candles, one plate of Maggi, and nothing to do.", o: "That rainy Sunday when we did absolutely nothing. I think about it all the time.", k: "Any day I land at your window. You always look up." }],
-  ["What should our first hour together look like?", { m: "A very long hug, then food, then another hug in case the first one wasn’t enough.", w: "No plans. I just want to sit next to you and not look at a screen.", o: "I want to make you tea in my kitchen and watch you drink it.", k: "You two hugging. Me on the luggage, guarding the snacks." }],
-  ["What are you a little scared to tell me?", { m: "Some nights I act busy because saying I miss you makes it bigger.", w: "That I worry you’ll get used to me not being there.", o: "That I count the days even when I say I’m not counting.", k: "I once took the long way because the sunset was nice. Sorry about the wait." }],
-  ["When did you know this was serious?", { m: "When something good happened and I was already typing your name.", w: "When I saved you the last piece of barfi. I don’t do that.", o: "When your bad day felt like my bad day.", k: "When you two stopped saying goodbye and started saying goodnight." }],
-  ["What will our home smell like one day?", { m: "Filter coffee, rain, and whatever you’re cooking badly.", w: "Agarbatti in the morning and garlic at night.", o: "Clean sheets and second dinners.", k: "Sunflower seeds. I’m told this is a personal preference." }],
-  ["What should I know about your week?", { m: "I was tired, and I smiled more than I felt. Your voice notes helped.", w: "Work was loud. Talking to you was the quiet part.", o: "I felt a bit far from everyone. Less far from you.", k: "I flew over a lot of traffic. Everyone looked like they wanted to be home." }],
-  ["What have you never thanked me for?", { m: "For staying on call while I did nothing. It wasn’t nothing to me.", w: "For believing I could do this job before I did.", o: "For making this distance feel like something we’re doing together.", k: "For the crumbs. All of them." }],
+  ["What’s a small thing I do that makes you feel loved?", { m: "You send me the weather in my own city. I have a window. I still love it.", w: "You wait on the call until I’ve locked the door. Every single time.", o: "You remember the names of my friends. Even the ones I’ve only mentioned once." }],
+  ["Which day with me would you live again?", { m: "The day we missed the bus and walked home instead. My feet hurt and I didn’t want it to end.", w: "The power cut. Two candles, one plate of Maggi, and nothing to do.", o: "That rainy Sunday when we did absolutely nothing. I think about it all the time." }],
+  ["What should our first hour together look like?", { m: "A very long hug, then food, then another hug in case the first one wasn’t enough.", w: "No plans. I just want to sit next to you and not look at a screen.", o: "I want to make you tea in my kitchen and watch you drink it." }],
+  ["What are you a little scared to tell me?", { m: "Some nights I act busy because saying I miss you makes it bigger.", w: "That I worry you’ll get used to me not being there.", o: "That I count the days even when I say I’m not counting." }],
+  ["When did you know this was serious?", { m: "When something good happened and I was already typing your name.", w: "When I saved you the last piece of barfi. I don’t do that.", o: "When your bad day felt like my bad day." }],
+  ["What will our home smell like one day?", { m: "Filter coffee, rain, and whatever you’re cooking badly.", w: "Agarbatti in the morning and garlic at night.", o: "Clean sheets and second dinners." }],
+  ["What should I know about your week?", { m: "I was tired, and I smiled more than I felt. Your voice notes helped.", w: "Work was loud. Talking to you was the quiet part.", o: "I felt a bit far from everyone. Less far from you." }],
+  ["What have you never thanked me for?", { m: "For staying on call while I did nothing. It wasn’t nothing to me.", w: "For believing I could do this job before I did.", o: "For making this distance feel like something we’re doing together." }],
 ];
-function pillow() {
-  const i = book().pillow % PILLOW.length, [q, replies] = PILLOW[i], reply = replies[persona()], box = el("textarea", { rows: 4, maxLength: 280, placeholder: "Take your time.", ariaLabel: "Your answer" });
-  const form = el("form", { className: "pillow-form" }, box, el("div", { className: "sealed" }, art("letter-moon"), el("p", { textContent: `${rival()}’s answer opens when you send yours.` }), el("button", { type: "submit", className: "btn btn-dark", textContent: "Send" })));
-  const here = stage("pillowbox", art("game-pillow", "cover"), el("h2", { textContent: q }), form);
+// More questions for real couples, who answer for themselves.
+PILLOW.push(...["What do you want to hear from me more often?", "What was your first thought when you met me?", "What’s something you’ve been proud of lately and haven’t told anyone?", "Where do you feel most at home?", "What are you looking forward to, big or small?", "What do I do that always makes you laugh?", "What would you do with one free day and me?", "What’s hard about the distance this week?", "What’s a habit of mine you secretly like?", "What did you almost text me today?", "Which of our fights taught us something?", "What should we promise each other for next year?"].map((q) => [q]));
+const answer = (who, t, cls) => el("figure", { className: `answer ${cls}` }, el("div", { className: "face" }, who), el("blockquote", { textContent: t }));
+const bothSaid = (i) => [answer(face(home.me), Us.text(Us.my("pillow", String(i))?.t, 280), "mine"), answer(theirFace(), Us.text(Us.their("pillow", String(i))?.t, 280) || `${rival()} hasn’t answered yet. It opens here when they do.`, "theirs")];
+function pillowBook() { // everything you two have answered, newest first
+  const done = PILLOW.map((_, i) => i).filter((i) => Us.my("pillow", String(i))).reverse(), left = PILLOW.some((_, i) => !Us.my("pillow", String(i)));
+  stage("pillowbox waiting-on book", el("h2", { textContent: "What you’ve told each other" }), ...done.map((i) => el("section", { className: "told" }, el("h3", { textContent: PILLOW[i][0] }), el("div", { className: "answers" }, ...bothSaid(i)))),
+    el("div", { className: "go-on" }, ...(left ? [button("Next question", "btn-dark", () => pillow(true))] : []), allGames(left ? "btn-light" : "btn-dark")));
+}
+function pillow(next) {
+  const open = PILLOW.map((_, n) => n).filter((n) => live && !Us.my("pillow", String(n))), first = open.find((n) => Us.their("pillow", String(n)) === null) ?? open[0]; // one they have answered comes first
+  if (live && (first === undefined || (next !== true && $("stage").classList.contains("book")))) { pillowBook(); return; }
+  const i = live ? first : book().pillow % 8, [q, replies] = PILLOW[i], reply = live ? null : replies[persona()], told = live && Object.keys(Us.all("my", "pillow")).length, box = el("textarea", { rows: 4, maxLength: 280, placeholder: "Take your time.", ariaLabel: "Your answer" });
+  const form = el("form", { className: "pillow-form" }, box, el("div", { className: "sealed" }, art("letter-moon"), el("p", { textContent: live && Us.their("pillow", String(i)) !== null ? "Your answers open when you’ve both written one." : `${rival()}’s answer opens when you send yours.` }), el("button", { type: "submit", className: "btn btn-dark", textContent: "Send" })));
+  const here = stage("pillowbox", art("game-pillow", "cover"), el("h2", { textContent: q }), form, ...(told ? [el("button", { type: "button", className: "text-btn", textContent: "Read our answers", onclick: pillowBook })] : []));
   form.onsubmit = async (e) => {
     e.preventDefault();
     const text = box.value.trim();
     if (!text) { box.focus(); return; }
-    const said = (who, t, cls) => el("figure", { className: `answer ${cls}` }, el("div", { className: "face" }, who), el("blockquote", { textContent: t }));
-    const answers = el("div", { className: "answers" }, said(face(home.me), text, "mine")), on = el("div", { className: "go-on" });
+    if (live) {
+      if (!await trying(form.querySelector("[type=submit]"), (m) => toast(m, "cry"), () => Us.keepIt("pillow", String(i), { t: text }))) return;
+      if (!here()) return;
+      const moved = counted(), theirs = Us.their("pillow", String(i));
+      form.replaceWith(el("div", { className: "answers" }, ...bothSaid(i)), ...(moved ? [movedLine()] : []), el("div", { className: "go-on" }, button("Another question", "btn-dark", () => pillow(true)), button("Read our answers", "btn-light", pillowBook)));
+      $("stage").querySelector(":scope > .text-btn")?.remove();
+      Sound.play(theirs ? "message" : "send", 0.6);
+      if (theirs) tell(`${rival()} wrote: ${Us.text(theirs.t, 280)}`);
+      return;
+    }
+    const answers = el("div", { className: "answers" }, answer(face(home.me), text, "mine")), on = el("div", { className: "go-on" });
     form.replaceWith(answers, on);
     note({ pillow: i + 1 });
     const moved = counted();
     await wait(calm.matches ? 0 : 900);
     if (!here()) return;
-    answers.append(said(theirFace(), reply, "theirs"));
+    answers.append(answer(theirFace(), reply, "theirs"));
     Sound.play("message", 0.6);
     tell(`${rival()} wrote: ${reply}`);
     Talk.game("pillow.after");
     if (moved) on.before(movedLine());
-    const more = button("Another question", "btn-dark", pillow);
+    const more = button("Another question", "btn-dark", () => pillow());
     on.append(more, allGames());
     more.focus({ preventScroll: true });
   };

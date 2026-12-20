@@ -73,7 +73,7 @@ const Movie = (() => {
   }
   function fillChat(box, chat, times) {
     box.replaceChildren(...chat.map((m, i) => {
-      const li = el("li", { className: `${m.me ? "me" : "them"}${chat[i + 1]?.me === m.me ? "" : " last"}` }, el("p", {}, m.t));
+      const li = el("li", { className: `${m.me ? "me" : "them"}${chat[i + 1]?.me === m.me ? "" : " last"}${Kabus.only(m.t) ? " kabu-big" : ""}` }, el("p", {}, ...Kabus.rich(m.t)));
       if (times && m.at) li.firstChild.append(el("time", { textContent: clock(m.at) }));
       return li;
     }));
@@ -372,6 +372,7 @@ const Movie = (() => {
   /* Once a second: count what you have watched, keep the clock and the seats honest */
   function beat() {
     if (!home) return;
+    if (live && wasOnline !== isOnline()) { wasOnline = !wasOnline; paintSeen(); }
     if (inside && !film && Date.now() - lastSent > 10000) send("on");
     if (!film) { if (view === "movie") paintThere(); if (theirs && !around()) hideCall(); return; }
     const playing = phase === "on" && (film.own ? agreed.playing : yt?.getPlayerState?.() === 1);
@@ -426,7 +427,7 @@ const Movie = (() => {
   }
 
   /* ---------- Staying together ---------- */
-  let channel = null, inside = false, lastSent = 0, lastHeard = 0, theirs = null, refused = ""; // theirs: what your partner has open in the theatre
+  let told = 0, wasOnline = false, channel = null, inside = false, lastSent = 0, lastHeard = 0, theirs = null, refused = ""; // theirs: what your partner has open in the theatre
   const around = () => theirs && Date.now() - theirs.heard < 14000;
   const isOnline = () => live && Date.now() - lastHeard < 26000;
   const state = () => ({ film: film && { id: film.id ?? null, title: film.title ?? "", own: Boolean(film.own) }, night: night?.id, phase, ready: loaded, playing: agreed.playing, at: expected() });
@@ -451,7 +452,8 @@ const Movie = (() => {
     if (m.kind === "gsay" && current && typeof m.t === "string" && m.t.trim()) Banter.add(false, m.t.trim().slice(0, 300));
     if (m.kind === "over" && film?.own) ended();
     if (m.kind === "count" && film && phase !== "on" && phase !== "end" && Number.isFinite(Number(m.at))) { agree(false, Math.max(0, Number(m.at))); countdown(); }
-    if (m.kind === "game" && m.game === "brain" && current !== "brain" && !film) Notes.game("brain");
+    if (m.kind === "new") sync().catch(() => {}); // they did something: look now instead of in a few seconds
+    if (m.kind === "game" && Object.hasOwn(GAMES, String(m.game)) && current !== m.game && !film) Notes.game(m.game);
     if (m.kind === "here") heardFilm(m);
     paintThere();
   }
@@ -528,7 +530,7 @@ const Movie = (() => {
     $("reactions").append(...Object.entries(REACTIONS).map(([k, t]) => el("button", { type: "button", ariaLabel: t, title: t, onclick: () => react(k) }, art(`react-${k}`))));
     $("side-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = $("side-text").value.trim();
+      const text = ($("side-text").value.trim() + Kabus.take(e.target)).trim();
       $("side-text").focus();
       if (!text || !film) return;
       $("side-text").value = "";
@@ -540,6 +542,6 @@ const Movie = (() => {
     addEventListener("pagehide", () => { if (film) saveNight(); send("off"); });
   }
 
-  return { init, paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello"), online: isOnline, start: (next) => { go("movie"); open(next); }, films: FILMS, fillChat, playing: () => Boolean(film) && phase === "on", seated: () => Boolean(film) && demoHere && phase !== "end", say: (t) => send("gsay", { t }),
-    fromPartner: (t) => { if (film) chatted(false, t); }, typing: (on) => { $("side-typing").hidden = !on; if (on) $("side-chat").scrollTop = $("side-chat").scrollHeight; }, waiting: (game) => { if (!isOnline()) return; send("game", { game }); toast(`${yours().n} knows you’re waiting.`); } };
+  return { init, ping: () => send("new"), paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello"), online: isOnline, start: (next) => { go("movie"); open(next); }, films: FILMS, fillChat, playing: () => Boolean(film) && phase === "on", seated: () => Boolean(film) && demoHere && phase !== "end", say: (t) => send("gsay", { t }),
+    fromPartner: (t) => { if (film) chatted(false, t); }, typing: (on) => { $("side-typing").hidden = !on; if (on) $("side-chat").scrollTop = $("side-chat").scrollHeight; }, waiting: (game) => { if (!isOnline()) return; send("game", { game }); if (Date.now() - told > 600000) { told = Date.now(); toast(`${yours().n} knows you’re waiting.`); } } };
 })();

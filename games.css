@@ -9,8 +9,8 @@
 .game-card>img{position:absolute;inset:0 0 auto;width:100%;height:calc(100% - (4.5*var(--u)));object-fit:contain;transition:scale .6s var(--ease)}
 .game-card.bleed>img,.play-card.bleed img{object-fit:cover;object-position:50% 62%}
 .game-card:hover>img{scale:1.04}
-.ask{position:absolute;z-index:2;right:calc(.875*var(--u));top:calc(.875*var(--u));display:grid;place-items:center;width:calc(2.5*var(--u));height:calc(2.5*var(--u));min-width:2.25rem;min-height:2.25rem;padding:0;border:0;border-radius:50%;background:var(--white);color:var(--ink);font:800 max(1.125rem,calc(1.25*var(--u)))/1 var(--display);cursor:pointer;transition:scale .3s var(--ease),background-color .2s}
-.ask:hover{scale:1.1;background:#fff1d9}
+.how-btn{position:absolute;z-index:2;right:calc(.875*var(--u));top:calc(.875*var(--u));display:grid;place-items:center;width:calc(2.5*var(--u));height:calc(2.5*var(--u));min-width:2.25rem;min-height:2.25rem;padding:0;border:0;border-radius:50%;background:var(--white);color:var(--ink);font:800 max(1.125rem,calc(1.25*var(--u)))/1 var(--display);cursor:pointer;transition:scale .3s var(--ease),background-color .2s}
+.how-btn:hover{scale:1.1;background:#fff1d9}
 .game-foot{position:absolute;inset:auto calc(.75*var(--u)) calc(.75*var(--u));display:flex;align-items:center;justify-content:space-between;gap:calc(.5*var(--u));padding:calc(.5*var(--u)) calc(.5*var(--u)) calc(.5*var(--u)) calc(1.25*var(--u));border-radius:calc(2*var(--u));background:var(--white)}
 .game-foot>div{min-width:0}
 .game-foot h2{margin:0;font:800 calc(1.125*var(--u))/1.25 var(--display);letter-spacing:-.02em;white-space:nowrap}
@@ -233,7 +233,7 @@
   .lobby>h1{display:flex;align-items:center;min-height:calc(2.75*var(--u));padding-left:calc(3.5*var(--u));font-size:calc(1.375*var(--u))}
   .deck{grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:calc(.75*var(--u))}
   .game-card>img{height:calc(100% - (3.5*var(--u)))}
-  .ask{right:calc(.5*var(--u));top:calc(.5*var(--u));width:2.25rem;height:2.25rem}
+  .how-btn{right:calc(.5*var(--u));top:calc(.5*var(--u));width:2.25rem;height:2.25rem}
   .game-foot{inset:auto calc(.5*var(--u)) calc(.5*var(--u));padding:calc(.3125*var(--u)) calc(.3125*var(--u)) calc(.3125*var(--u)) calc(.75*var(--u));border-radius:calc(1.25*var(--u))}
   .game-foot h2{font-size:calc(.875*var(--u));white-space:normal;line-height:1.15;text-wrap:balance}.game-foot p{display:none}
   .play-go{padding:calc(.5*var(--u)) calc(.75*var(--u));font-size:calc(.8125*var(--u))}
@@ -271,3 +271,10 @@
   .answer{max-width:96%}
 }
 @media (max-width:760px){#how-art{height:10.5rem}}
+
+/* ---------- Real couples ---------- */
+.your-turn{position:absolute;z-index:2;left:calc(.875*var(--u));top:calc(.875*var(--u));padding:calc(.4375*var(--u)) calc(.875*var(--u));border-radius:999px;background:#d9305f;color:var(--white);font-size:max(.8125rem,calc(.875*var(--u)));font-weight:600}
+.pitch.book{align-content:start;gap:1.5em;overflow-y:auto}
+.told{display:grid;gap:.75em;width:min(38em,100%);margin:0 auto}
+.told h3{margin:0;font:800 1.125em/1.3 var(--display);text-align:center;text-wrap:balance}
+.pillowbox>.text-btn{justify-self:center}

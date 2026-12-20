@@ -26,7 +26,7 @@ const Notes = (() => {
     place();
     const invite = Boolean(label), act = () => { drop(id); open(); };
     const who = el("span", { className: "note-face" }, face(other(home.me)), el("i", {}, icon(badge)));
-    const words = el("span", { className: "note-words" }, el("strong", { textContent: title }), el("span", { textContent: first(text, 110) }));
+    const words = el("span", { className: "note-words" }, el("strong", { textContent: title }), el("span", {}, ...Kabus.rich(Kabus.names(text).length ? text : first(text, 110))));
     const body = el(invite ? "div" : "button", { className: "note-body" }, who, words, ...(pic ? [el("img", { src: pic, alt: "", className: "note-pic" })] : []));
     if (!invite) { body.type = "button"; body.onclick = act; }
     const no = () => { drop(id); later?.(); };
@@ -40,7 +40,7 @@ const Notes = (() => {
     while (queue.size > 3) drop(queue.keys().next().value);
     $("notes").prepend(node);
     Sound.play(invite ? "invite" : "message", Movie.playing() ? 0.35 : 1); // quieter while a film is on
-    tell(`${title}. ${text}`);
+    tell(`${title}. ${Kabus.plain(text)}`);
     start();
   }
 
@@ -52,8 +52,9 @@ const Notes = (() => {
     const g = GAMES[id];
     show({ id: "game", badge: "gamepad", title: `${yours().n} is waiting for you`, text: `in ${g.name}`, pic: `./assets/art/game-${id}.webp`, tone: g.tone, label: "Join", stay, go: () => { go("play"); openGame(id); } });
   }
-  function turn() {
-    show({ id: "turn", badge: "gamepad", title: `${yours().n} just answered`, text: "Same Brain is waiting for your picks", pic: "./assets/art/game-brain.webp", tone: GAMES.brain.tone, label: "Play", go: () => { go("play"); openGame("brain"); } });
+  const TURNS = { brain: "Same Brain is waiting for your picks", likely: "Your votes are next in Who’s More Likely To", four: "It’s your turn in Four in a Row", momo: "There’s a new Momo Snatch score to beat", doodle: "There’s a new doodle for you to guess", pillow: "There’s a Pillow Talk answer for you to open" };
+  function turn(id) {
+    show({ id: "game", badge: "gamepad", title: `${yours().n} just played`, text: TURNS[id], pic: `./assets/art/game-${id}.webp`, tone: GAMES[id].tone, label: "Play", stay: 12000, go: () => { go("play"); openGame(id); } });
   }
   function movie(film, join, refuse, stay = Infinity) { // a real invite stays until you answer or they leave
     show({ id: "movie", badge: "clapper", title: `${yours().n} is waiting for you`, text: `in the movie room${film.own ? "" : film.title ? `, with ${film.title}` : ""}`, pic: film.own ? "./assets/art/movie-ticket.webp" : `https://i.ytimg.com/vi/${film.id}/mqdefault.jpg`, tone: "#ffc9b4", label: "Join", stay, go: join, later: refuse });
@@ -109,14 +110,17 @@ const Guestmate = (() => {
     on = true;
     paintSeen();
     const life = home.life, today = todayText();
-    if (life.hello !== today) {
+    const back = life.hello === today;
+    if (!back) {
       await wait(2200);
       if (!still(run) || !await typeFor(run, 3200)) return;
       life.hello = today;
       say(day().hi, day().photo);
+      Talk.greeted();
     }
-    if (missed) { Talk.hear(missed); missed = ""; } // what you wrote before they came online
     chatty(run);
+    if (back) wait(4000).then(() => { if (still(run)) Talk.recall(); }); // last time you said you were ill: how is it now?
+    if (missed) { Talk.hear(missed); missed = ""; } // what you wrote before they came online
     if (life.asked === today) return;
     if (!await quiet(run, 40000)) return;
     home.life.asked = today;

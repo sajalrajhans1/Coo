@@ -188,7 +188,9 @@ button.card:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border
 .end .face{position:relative}
 .here{position:absolute;left:50%;bottom:calc(-.4375*var(--u));display:flex;align-items:center;gap:calc(.3125*var(--u));padding:calc(.1875*var(--u)) calc(.625*var(--u));translate:-50% 0;border-radius:999px;background:var(--white);font-size:calc(.8125*var(--u));font-weight:600;line-height:1.4;white-space:nowrap}
 .here::before{content:"";width:calc(.5*var(--u));height:calc(.5*var(--u));border-radius:50%;background:#b5a8b4}
-.here.on::before{background:#22a37f}
+.here.on{background:#1fd968;color:#06351a}
+.here.on::before{background:var(--white);animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 .25em rgb(255 255 255/.45)}}
 .mood{padding:0;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
 .mood:focus-visible{border-radius:999px}
 .mood-text{display:flex;align-items:center;gap:calc(.4375*var(--u));padding:calc(.4375*var(--u)) calc(.875*var(--u));border-radius:999px;background:var(--white);font-size:calc(.875*var(--u));font-weight:600;white-space:nowrap;transition:background-color .2s}
@@ -266,10 +268,6 @@ label.polaroid:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .delivery .signed-top{margin-bottom:.5rem;font-weight:600}
 .delivery .letter-text{padding:1.25rem 1.5rem;border-radius:1.5rem;background:var(--white);font:700 1.1875rem/1.5 var(--display);text-align:left}
 
-.waiting{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
-#code{display:inline-flex;align-items:center;gap:.75rem;padding:.375rem .375rem .375rem 1.125rem;border:0;border-radius:999px;background:var(--white);color:var(--ink);white-space:nowrap;cursor:pointer}
-#code strong{font:800 1.0625rem/1 var(--display);letter-spacing:.02em}
-#code span{padding:.5rem .875rem;border-radius:999px;background:var(--marigold);font-size:.875rem;font-weight:600}
 
 /* Messages */
 .messages{background:#fff8ef}
@@ -281,7 +279,8 @@ label.polaroid:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .talkbox header div{flex:1;min-width:0}
 .chat-face{width:3em;flex:none}
 .seen-line{min-height:1.5em;font-size:.875em;color:var(--soft)}
-.seen-line.online{color:#1d6b5a;font-weight:600}
+.seen-line.online{display:inline-flex;align-items:center;gap:.4em;width:max-content;margin-top:.125em;padding:.125em .625em;border-radius:999px;background:#1fd968;color:#06351a;font-weight:600}
+.seen-line.online::before{content:"";width:.5em;height:.5em;border-radius:50%;background:var(--white)}
 .round-btn{display:grid;place-items:center;flex:none;width:3.25rem;height:3.25rem;padding:0;border:0;border-radius:50%;background:var(--white);color:var(--ink);cursor:pointer;transition:background-color .2s}
 .round-btn:hover{background:#ffe3ec}
 .round-btn:focus-within{outline:3px solid var(--ink);outline-offset:2px}
@@ -417,7 +416,6 @@ label.polaroid:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .pref-tip>img{flex:1 1 0;height:0;min-height:0;width:100%;object-fit:contain}
 .pref-tip p{margin-top:.25em!important;font-size:.9375em}
 .pref-tip .btn{align-self:stretch}
-body:not(.guest) .pref-meet{grid-column:span 7}body:not(.guest) .pref-tip{grid-column:span 5}
 .row{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 
 /* Dialogs */
@@ -575,3 +573,127 @@ button.note-body:focus-visible{outline-offset:-4px;border-radius:1.75rem}
   .prefs .chips span{padding:.5em .9375em;font-size:.9375em}
   .prefs .card.pref-tip{display:grid;grid-template-columns:6.5em minmax(0,1fr);align-items:center}.pref-tip>img{height:auto}.pref-tip .btn{grid-column:1/-1}
 }
+
+/* Kabu emojis: the button inside every message box, the picker above it, and how they look in a message */
+.kabu-field{position:relative;display:flex;flex:1;min-width:0}
+.kabu-field>input{width:100%;padding-left:3.125em!important}
+.kabu-open{position:absolute;z-index:1;left:.375em;top:50%;translate:0 -50%;display:grid;place-items:center;width:2.375em;height:2.375em;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:background-color .2s}
+.kabu-open:hover,.kabu-open[aria-expanded=true]{background:#ffe3ec}
+.kabu-open img{width:1.875em;height:1.875em;transition:rotate .25s var(--ease)}
+.kabu-open:hover img{rotate:-10deg}
+.kabu-field:has(input:disabled) .kabu-open{display:none}
+.kabu-panel{flex:1 0 100%;display:grid;grid-template-rows:auto minmax(0,1fr);box-sizing:border-box;min-width:0;height:17em;overflow:hidden;border-radius:1.5em;background:var(--white);box-shadow:0 2px 10px rgb(140 80 60/.12);animation:settle .3s var(--ease) both}
+.kabu-panel[hidden],.kabu-row[hidden]{display:none}
+.kabu-tabs{display:flex;gap:.25em;padding:.625em .625em .375em;overflow-x:auto;scrollbar-width:none}
+.kabu-tabs button{flex:none;min-height:2.25rem;padding:0 .875em;border:0;border-radius:999px;background:none;color:var(--ink-soft);font:600 .9375em/1 Inter,sans-serif;cursor:pointer}
+.kabu-tabs button:hover{background:#fff1e4}
+.kabu-tabs [aria-pressed=true]{background:#ffcbdc;color:var(--ink)}
+.kabu-list{position:relative;padding:0 .5em .5em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ecd0b8 transparent}
+.kabu-list h3{margin:0;padding:.5em .5em .125em;color:var(--ink-soft);font:600 .8125em/1.4 Inter,sans-serif}
+.kabu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(4em,1fr));gap:.125em}
+.kabu-grid button{display:grid;place-items:center;aspect-ratio:1;padding:.375em;border:0;border-radius:1em;background:none;cursor:pointer;transition:background-color .15s}
+.kabu-grid button:hover{background:#fff1e4}
+.kabu-grid img{width:100%;max-width:3.75em;transition:scale .2s var(--ease)}
+.kabu-grid button:hover img{scale:1.1}
+.kabu-grid button:active img{scale:.92}
+.kabu-row{flex:1 0 100%;display:flex;gap:.25em;box-sizing:border-box;min-width:0;padding:.375em .625em;overflow-x:auto;border-radius:1.25em;background:var(--white);box-shadow:0 2px 10px rgb(140 80 60/.1);scrollbar-width:none}
+.kabu-row button{flex:none;padding:.125em;border:0;border-radius:.75em;background:none;cursor:pointer}
+.kabu-row button:hover{background:#ffe3ec}
+.kabu-row img{display:block;width:2.5em;height:2.5em;animation:settle .25s var(--ease) both}
+.kabu-mini{display:inline-block;width:2em;height:2em;margin:-.375em .0625em;vertical-align:middle}
+.kabu-big .kabu-mini{width:5.5em;height:5.5em;margin:0}
+#chat .say.kabu-big,.film-chat li.kabu-big{background:none;box-shadow:none}
+#chat .kabu-big p,.film-chat .kabu-big p{display:flex;flex-wrap:wrap;align-items:flex-end;padding:.125em .25em}
+#chat .kabu-big p::after,.film-chat .kabu-big p::after{content:none}
+#chat .kabu-big time{margin:0 0 .25em .375em}
+.me .kabu-big time{order:-1;margin:0 .375em .25em 0!important}
+.film-chat .kabu-big .kabu-mini{width:4.5em;height:4.5em}
+.chat-line{flex-wrap:wrap}
+.chat-line .kabu-panel{height:13em}
+:is(.kabu-open,.kabu-tabs button,.kabu-grid button,.kabu-row button):focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.side-talk:has(.kabu-panel:not([hidden])) .chat-empty{display:none}
+@media (max-height:720px){.chat-line .kabu-panel{height:10.5em}}
+
+/* ---------- Two people, one home: choosing a path, the invite, and shared games ---------- */
+.paths{display:grid;gap:.75rem}
+.path{display:grid;grid-template-columns:3.5rem 1fr;align-items:center;gap:1rem;padding:1.125rem 1.25rem 1.125rem 1.125rem;border:0;border-radius:1.75rem;background:#ffc163;color:var(--ink);text-align:left;cursor:pointer;transition:scale .25s var(--ease),background-color .2s}
+.path:hover{scale:1.015;background:#ffb84d}
+#path-join{background:#ffcbdc}#path-join:hover{background:#ffbcd2}
+.path:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.path-icon{display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--white)}
+.path-icon .icon{width:1.5rem;height:1.5rem}
+.path strong{display:block;font:800 1.1875rem/1.25 var(--display);letter-spacing:-.015em}
+.path span span{display:block;margin-top:.125rem;font-size:.9375rem;line-height:1.4}
+.ask p.signed{margin:.75rem 0 0;font-size:.9375rem;overflow-wrap:anywhere}.ask p.signed b{font-weight:600;color:var(--ink)}
+.signed .text-btn{padding:0;font-size:inherit}
+.steps-side .found{margin:.25rem 0}
+#start-form [name=code]{text-transform:uppercase;letter-spacing:.04em}#start-form [name=code]::placeholder{letter-spacing:0}
+#next[hidden],.dots[hidden]{display:none}
+.dots[hidden]+*{grid-column:2}
+.back{grid-column:1}.steps-top .dots{grid-column:2}
+.invite-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;min-width:0}
+.ticket{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.125rem 1.25rem;border-radius:1.5rem;background:#ffc163}
+.ticket small,.ticket span{display:block;font-size:.875rem;line-height:1.4}
+.ticket small{font-weight:600}
+.ticket strong{display:block;margin:.125rem 0;font:800 1.5rem/1.2 var(--display);letter-spacing:.01em;white-space:nowrap}
+.ticket button{flex:none;min-height:2.75rem;padding:0 1rem;border:0;border-radius:999px;background:var(--white);font-size:.9375rem;font-weight:600;cursor:pointer}
+.link-row{display:flex;gap:.5rem}
+.link-row input{flex:1;min-width:0;min-height:3.25rem;box-sizing:border-box;padding:0 1.125rem;border:1px solid rgb(43 33 48/.18);border-radius:999px;background:var(--white);color:var(--ink);font-size:.9375rem;text-overflow:ellipsis}
+.ask .link-row .btn,.link-row .btn{flex:none;width:auto;min-height:3.25rem;padding:0 1.25rem;font-size:1rem}
+.ways{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.5rem}
+.ways .btn{min-height:3.25rem;padding:0 .75rem;font-size:1rem}
+#invite{width:min(29rem,calc(100vw - 24px));background:#fff6ea}
+#invite .shut{position:absolute;right:1rem;top:1rem}
+#invite h2{margin:0 3rem .375rem 0}#invite>p{margin:0 0 1.25rem;line-height:1.5}
+#invite-swap{margin-top:.75rem}
+#wish-line .text-btn{display:inline;padding:0;font-size:inherit}
+@media (max-width:760px){
+  .alone #note-open{display:none}.flight-do .btn{flex:1}
+  .ticket{padding:1rem;gap:.5rem}.ticket strong{font-size:1.3125rem}.ticket button{padding:0 .875rem;font-size:.875rem}
+  .ways{grid-auto-flow:row}.link-row .btn{padding:0 1.125rem!important}
+}
+
+/* While one of you is still on the way */
+.flight-do{display:flex;gap:calc(.625*var(--u));align-self:start}
+.flight-do .hide-note{align-self:auto}
+#invite-open{min-height:calc(2.875*var(--u));padding:0 calc(1.375*var(--u));font-size:calc(.9375*var(--u))}
+#invite-open[hidden]{display:none}
+.alone .hide-note{--fill:var(--white);background:var(--white);color:var(--ink)}
+.keeping{background:var(--tone)}
+.keeping img{animation:hopeful 4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes hopeful{0%,100%{rotate:-3deg}50%{rotate:4deg}}
+@media (max-width:760px){.flight-do{align-self:stretch}.flight-do .btn{flex:1;min-height:calc(2.5*var(--u))}}
+
+/* ---------- Making the home: four stages of one house, then a walk through the door ---------- */
+.making{position:fixed;z-index:60;inset:0;display:grid;place-content:center;justify-items:center;overflow:clip;background:#ffe9cf;text-align:center}
+.making[hidden]{display:none}
+.making::before{content:"";position:absolute;left:50%;top:50%;width:min(44rem,130vw);aspect-ratio:1;translate:-50% -56%;border-radius:50%;background:#fff4e3;animation:sunrise 1.9s var(--ease) both}
+@keyframes sunrise{from{scale:.5;opacity:0}}
+.plot{position:relative;width:min(27rem,84vw,58dvh);aspect-ratio:1;transform-origin:50% 72%}
+.stage-of{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform-origin:50% 92%}
+.stage-of.on{opacity:1}
+.stage-of.land{animation:land .46s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes land{0%{transform:translateY(-7%) scale(.96,1.1)}45%{transform:translateY(0) scale(1.05,.93)}100%{transform:none}}
+.builder{position:absolute;left:-13%;bottom:1%;width:40%;height:auto;transform-origin:45% 95%;animation:hammering .24s ease-in-out infinite alternate}
+@keyframes hammering{from{rotate:-9deg}to{rotate:9deg}}
+.done .builder{animation:hooray .42s cubic-bezier(.3,0,.3,1) 2 alternate both}
+@keyframes hooray{to{translate:0 -16%;rotate:-6deg}}
+.dust i{position:absolute;left:50%;bottom:9%;width:9%;aspect-ratio:1;border-radius:50%;background:#fffaf1;opacity:0}
+.puff .dust i{animation:dust .5s ease-out both}
+.dust i:nth-child(1){--x:-480%;--y:-70%}.dust i:nth-child(2){--x:-380%;--y:-190%}.dust i:nth-child(3){--x:-520%;--y:10%}.dust i:nth-child(4){--x:380%;--y:-70%}.dust i:nth-child(5){--x:280%;--y:-190%}.dust i:nth-child(6){--x:420%;--y:10%}
+@keyframes dust{0%{opacity:.95;transform:translateX(-50%) scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.5)}}
+.making p{position:relative;min-height:1.3em;margin:.5rem 0 0;font:800 clamp(1.5rem,2.6vw,2.125rem)/1.3 var(--display);letter-spacing:-.025em}
+#making-line.new{animation:speak .35s var(--ease) both}
+#making-names{position:relative;margin-top:.625rem;padding:.5rem 1.25rem;border-radius:.875rem;background:#b8315f;color:var(--white);font:800 1.0625rem/1.4 var(--display);opacity:0;transform:scale(.6) rotate(-8deg)}
+.done #making-names{opacity:1;transform:rotate(-2deg);transition:transform .45s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+/* in through the door */
+.making.leave{pointer-events:none;opacity:0;transition:opacity .22s .34s ease-out}
+.leave .plot{scale:13;transition:scale .5s cubic-bezier(.7,0,.85,.5)}
+.leave p,.leave strong{opacity:0!important;transition:opacity .15s!important}
+.behind .card{opacity:0;animation:none!important}
+.pop-in .card{animation:pop-up .62s cubic-bezier(.25,1.5,.45,1) both!important}
+.pop-in .card:nth-of-type(2),.pop-in .talk{animation-delay:.07s!important}.pop-in .snap{animation-delay:.13s!important}.pop-in .play-card{animation-delay:.19s!important}.pop-in .wish{animation-delay:.25s!important}
+@keyframes pop-up{from{opacity:0;transform:translateY(2.5rem) scale(.84)}}
+@media (max-width:760px){.plot{width:min(74vw,50dvh);left:4vw}.builder{left:-17%}}
+@media (prefers-reduced-motion:reduce){.keeping img,.builder,.here.on::before,.making::before{animation:none!important}}
+.talk-words .kabu-mini{width:1.35em;height:1.35em;margin:0 .0625em;vertical-align:-.25em}

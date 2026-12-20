@@ -7,10 +7,10 @@
   <meta name="description" content="A private little place for two people in two cities.">
   <meta name="theme-color" content="#f5f4ef">
   <link rel="icon" type="image/png" href="./assets/art/favicon.png?v=2">
-  <link rel="stylesheet" href="./style.css?v=44">
-  <link rel="stylesheet" href="./app.css?v=81">
-  <link rel="stylesheet" href="./games.css?v=6">
-  <link rel="stylesheet" href="./movie.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=45">
+  <link rel="stylesheet" href="./app.css?v=83">
+  <link rel="stylesheet" href="./games.css?v=7">
+  <link rel="stylesheet" href="./movie.css?v=11">
   <script>if(performance.getEntriesByType("navigation")[0]?.type==="reload"||!document.referrer.startsWith(location.origin))document.documentElement.classList.add("hello")</script>
 </head>
 <body>
@@ -26,6 +26,8 @@
       <img class="scene" src="./assets/art/hello-3.webp" alt="Kabu flying over hills between two cities" width="1600" height="1600">
       <img class="scene" src="./assets/art/hello-4.webp" alt="Kabu pulling a page off a calendar" width="1600" height="1600">
       <img class="scene" src="./assets/art/hello-5.webp" alt="Kabu typing on a laptop with a headset on" width="1600" height="1600">
+      <img class="scene" src="./assets/art/hello-6.webp" alt="Kabu at a front door that is open a little, holding up a key" width="1600" height="1600">
+      <img class="scene" src="./assets/art/hello-7.webp" alt="Kabu posting a letter into a red letter box" width="1600" height="1600">
       <p class="speech" id="speech" aria-live="polite"></p>
     </section>
     <section class="ask steps-side">
@@ -35,45 +37,75 @@
         <p class="sr" id="step-count" aria-live="polite"></p>
       </div>
       <form id="start-form" novalidate>
-        <fieldset class="step">
-          <h1>Let’s start with you</h1>
-          <p class="about-step">Coo is for couples who share everything except a city, and miss each other in both.</p>
+        <fieldset class="step" data-step="path" hidden>
+          <h1>Who’s making the home?</h1>
+          <p class="about-step">One of you starts it. The other one joins with an invite.</p>
+          <div class="paths">
+            <button type="button" class="path" id="path-start"><span class="path-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg></span><span><strong>I’m starting our home</strong><span>You’ll get an invite to send to your partner.</span></span></button>
+            <button type="button" class="path" id="path-join"><span class="path-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg></span><span><strong>My partner invited me</strong><span>Use the code they sent you.</span></span></button>
+          </div>
+          <p class="signed">Signed in as <b id="signed-as"></b>. <button class="text-btn" type="button" id="start-out">Sign out</button></p>
+        </fieldset>
+        <fieldset class="step" data-step="code" hidden>
+          <h1 id="code-title">Enter your invite code</h1>
+          <p class="about-step" id="code-line">It’s in the message your partner sent you.</p>
+          <div class="found" id="found" aria-live="polite" hidden></div>
+          <label id="code-field">Invite code<span class="with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg><input name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="COO-XXXX-XXXX"></span></label>
+          <button class="text-btn" type="button" id="code-other" hidden>Use a different code</button>
+        </fieldset>
+        <fieldset class="step" data-step="you" hidden>
+          <h1 id="you-title">Let’s start with you</h1>
+          <p class="about-step" id="you-line">Coo is for couples who share everything except a city, and miss each other in both.</p>
           <label>Your name<span class="with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></svg><input name="name" maxlength="20" autocomplete="off" placeholder="What your partner calls you"></span></label>
           <div class="birthday"><b id="born-start">Your birthday</b><input type="hidden" name="born"><button class="born" id="born-start-open" type="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="born-start born-start-open"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" /> <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" /> <path d="M2 21h20" /> <path d="M7 8v3" /> <path d="M12 8v3" /> <path d="M17 8v3" /> <path d="M7 4h.01" /> <path d="M12 4h.01" /> <path d="M17 4h.01" /></svg><span></span></button></div>
-          <label data-live>Partner’s code<span class="with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg><input name="code" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Only if they sent you one"></span></label>
         </fieldset>
-        <fieldset class="step" hidden>
+        <fieldset class="step" data-step="more" hidden>
           <h1>A little more about you</h1>
           <p class="about-step">So your partner knows it’s you.</p>
           <fieldset><legend>You are</legend><div class="chips" id="sexes"></div></fieldset>
           <fieldset><legend>Your picture</legend><div class="pics" id="pics"></div></fieldset>
           <fieldset><legend>What do you miss most?</legend><div class="chips" id="misses"></div></fieldset>
         </fieldset>
-        <fieldset class="step" hidden>
-          <h1>Which two cities?</h1>
-          <p class="about-step">We’ll show the weather in both and the distance between you.</p>
+        <fieldset class="step" data-step="cities" hidden>
+          <h1 id="cities-title">Which two cities?</h1>
+          <p class="about-step" id="cities-line"></p>
           <label>You live in<span class="where with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></svg><input name="city"><svg class="icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
-          <label>Your partner lives in<span class="where with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></svg><input name="partnerCity"><svg class="icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
+          <label id="their-city">Your partner lives in<span class="where with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></svg><input name="partnerCity"><svg class="icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
         </fieldset>
-        <fieldset class="step" hidden>
+        <fieldset class="step" data-step="date" hidden>
           <h1>When do you meet next?</h1>
           <p class="about-step">This starts your countdown. You can change it any time.</p>
           <div class="birthday meeting"><b id="meet-start">The day you’ll be together</b><input type="hidden" name="date"><button class="born" id="meet-start-open" type="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="meet-start meet-start-open"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.127 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5.125" /> <path d="M14.62 17.8A2.25 2.25 0 1 1 18 14.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z" /> <path d="M16 2v3" /> <path d="M3 9h18" /> <path d="M8 2v3" /></svg><span></span></button></div>
           <button class="text-btn" id="no-date" type="button">We don’t know yet</button>
         </fieldset>
-        <fieldset class="step" hidden>
+        <fieldset class="step" data-step="partner" hidden>
           <h1 data-guest>Meet your demo partner</h1>
           <h1 data-live>Who are you missing?</h1>
           <p class="about-step" data-guest>Someone made up, so you can try everything.</p>
-          <p class="about-step" data-live>We’ll give you a code to send them, so they can join you here.</p>
+          <p class="about-step" data-live>Next, you’ll get an invite to send them.</p>
           <div class="demo" id="demo" data-guest></div>
           <label data-live>Your partner’s name<span class="with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg><input name="partner" maxlength="20" autocomplete="off" placeholder="Their name or nickname"></span></label>
+        </fieldset>
+        <fieldset class="step" data-step="invite" hidden>
+          <h1 id="ready-title"></h1>
+          <p class="about-step" id="ready-line"></p>
+          <div class="invite-body" id="ready-body"></div>
         </fieldset>
         <p class="problem" id="problem" role="alert"></p>
         <button class="btn btn-dark" id="next">Next</button>
       </form>
     </section>
   </main>
+
+  <div class="making" id="making" role="status" hidden>
+    <div class="plot">
+      <img class="stage-of" src="./assets/art/house-1.webp" alt="" width="640" height="640"><img class="stage-of" src="./assets/art/house-2.webp" alt="" width="640" height="640"><img class="stage-of" src="./assets/art/house-3.webp" alt="" width="640" height="640"><img class="stage-of" src="./assets/art/house-4.webp" alt="" width="640" height="640">
+      <span class="dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <img class="builder" src="./assets/art/kabu-build.webp" alt="" width="420" height="420">
+    </div>
+    <p id="making-line"></p>
+    <strong id="making-names"></strong>
+  </div>
 
   <main class="lost" id="lost" hidden>
     <h1>We can’t reach your home</h1>
@@ -105,7 +137,7 @@
     <main class="area" id="area">
       <section class="view-page home" id="view-home">
         <div class="cards">
-          <header class="top"><h1 id="greet"></h1><div class="waiting" id="waiting" hidden><p id="waiting-for"></p><button type="button" id="code" aria-label="Copy the code"><strong id="code-text"></strong><span id="code-do">Copy</span></button></div></header>
+          <header class="top"><h1 id="greet"></h1></header>
 
           <article class="card flight">
             <div class="flight-words"><h2 id="flight-title"></h2><p id="flight-line"></p></div>
@@ -117,7 +149,7 @@
               </div>
               <div class="end"><span class="mood-text still" id="their-status"></span><div class="face" id="their-face"></div><p id="their-name"></p></div>
             </div>
-            <button class="btn btn-dark hide-note" id="note-open" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></svg><span></span></button>
+            <div class="flight-do"><button class="btn btn-dark" id="invite-open" type="button" hidden></button><button class="btn btn-dark hide-note" id="note-open" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></svg><span></span></button></div>
           </article>
 
           <article class="card until">
@@ -155,7 +187,7 @@
         <div class="talkbox">
           <header><span class="chat-face" id="chat-face"></span><div><h1 id="chat-name"></h1><p class="seen-line" id="chat-seen"></p></div><button class="stack" id="shared-open" type="button"><span id="stack" aria-hidden="true"></span>Our photos</button></header>
           <ol id="chat" aria-live="polite"></ol>
-          <form id="chat-form"><div class="tray" id="tray" aria-label="Photos to send" hidden></div><label class="round-btn" data-guest><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6" /> <path d="M19 2v6" /> <path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /> <circle cx="9" cy="9" r="2" /></svg><input class="sr" id="chat-file" type="file" accept="image/*" multiple aria-label="Add photos"></label><input id="chat-text" maxlength="80" autocomplete="off" aria-label="Your message"><button class="btn-send" type="submit" aria-label="Send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12H6" /> <path d="M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z" /></svg></button></form>
+          <form id="chat-form"><div class="tray" id="tray" aria-label="Photos to send" hidden></div><label class="round-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6" /> <path d="M19 2v6" /> <path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /> <circle cx="9" cy="9" r="2" /></svg><input class="sr" id="chat-file" type="file" accept="image/*" multiple aria-label="Add photos"></label><input id="chat-text" maxlength="300" autocomplete="off" aria-label="Your message"><button class="btn-send" type="submit" aria-label="Send"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12H6" /> <path d="M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z" /></svg></button></form>
         </div>
         <div class="album" id="album" hidden>
           <header><button class="round-btn" id="shared-close" type="button" aria-label="Back to the chat"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg></button><h1>Our photos</h1></header>
@@ -203,13 +235,13 @@
         <form class="prefs" id="settings-form" novalidate>
           <header class="prefs-top"><h1>Settings</h1><p class="problem" id="settings-problem" role="status"></p><button class="btn btn-dark" id="settings-save" type="submit" hidden>Save<span> changes</span></button><button class="round-btn" id="sound" type="button"></button><button class="btn btn-red" id="logout" aria-label="Sign out" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg><span>Sign out</span></button></header>
           <section class="card pref-me" aria-labelledby="pref-me"><h2 id="pref-me">You</h2><button class="text-btn" type="button" id="reset" data-live>Delete account</button>
-            <div class="pref-face"><div class="pref-own"><span class="pref-pic" id="pref-my-face"></span><label class="pref-cam" title="Use your own photo" data-guest><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></svg><input class="sr" id="pref-file" type="file" accept="image/*" aria-label="Use your own photo"></label></div><div class="pics" id="pref-pics" role="radiogroup" aria-label="Your picture" data-guest></div></div>
+            <div class="pref-face"><div class="pref-own"><span class="pref-pic" id="pref-my-face"></span><label class="pref-cam" title="Use your own photo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></svg><input class="sr" id="pref-file" type="file" accept="image/*" aria-label="Use your own photo"></label></div><div class="pics" id="pref-pics" role="radiogroup" aria-label="Your picture"></div></div>
             <div class="pref-fields"><label>Your name<span class="with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></svg><input name="name" maxlength="20" autocomplete="off"></span></label><div class="birthday" data-guest><b id="born-settings">Your birthday</b><input type="hidden" name="born"><button class="born" id="born-settings-open" type="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="born-settings born-settings-open"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" /> <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" /> <path d="M2 21h20" /> <path d="M7 8v3" /> <path d="M12 8v3" /> <path d="M17 8v3" /> <path d="M7 4h.01" /> <path d="M12 4h.01" /> <path d="M17 4h.01" /></svg><span></span></button></div><label>Your city<span class="where with-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></svg><input name="city"><svg class="icon down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label></div></section>
           <section class="card pref-them" aria-labelledby="pref-them"><span class="pref-pic" id="pref-their-face"></span>
             <div class="pref-about"><h2 id="pref-them"></h2><p class="pref-city"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></svg><span id="pref-their-city"></span></p><p id="pref-job"></p><ul id="pref-loves"></ul></div>
             <p id="pref-says"></p></section>
           <section class="card pref-meet" aria-labelledby="pref-meet"><h2 id="pref-meet">Next time you meet</h2><strong id="pref-days"></strong><div class="birthday meeting" data-clear><b class="sr" id="meet-settings">Next meeting</b><input type="hidden" name="date"><button class="born" id="meet-settings-open" type="button" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="meet-settings meet-settings-open"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.127 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5.125" /> <path d="M14.62 17.8A2.25 2.25 0 1 1 18 14.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z" /> <path d="M16 2v3" /> <path d="M3 9h18" /> <path d="M8 2v3" /></svg><span></span></button></div><p id="pref-km"></p></section>
-          <section class="card pref-miss" aria-labelledby="pref-miss" data-guest><h2 id="pref-miss">What you miss most</h2><div class="chips" id="pref-misses" role="group" aria-labelledby="pref-miss"></div><p id="pref-kabu"></p></section>
+          <section class="card pref-miss" aria-labelledby="pref-miss"><h2 id="pref-miss">What you miss most</h2><div class="chips" id="pref-misses" role="group" aria-labelledby="pref-miss"></div><p id="pref-kabu"></p></section>
           <section class="card pref-tip" aria-labelledby="pref-tip"><img src="./assets/art/kabu-chai.webp" alt="" width="480" height="378">
             <div><h2 id="pref-tip">Buy Kabu a chai</h2><p>Coo is free. If it made you two smile, a small tip keeps him flying.</p></div>
             <a class="btn btn-dark" href="https://ko-fi.com/sajalrajhans" target="_blank" rel="noopener">Tip on Ko-fi</a></section>
@@ -242,6 +274,14 @@
   <dialog id="night-box" aria-labelledby="night-title">
     <div class="night-top"><img src="./assets/art/movie-ticket.webp" alt="" width="360" height="253"><div><h2 id="night-title"></h2><p id="night-when"></p></div><button class="round-btn" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button></div>
     <ol class="film-chat" id="night-chat"></ol><p id="night-empty" hidden>You were too busy watching to chat.</p>
+  </dialog>
+
+  <dialog class="invite" id="invite" aria-labelledby="invite-title">
+    <button class="round-btn shut" type="button" data-close aria-label="Close"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    <h2 id="invite-title"></h2>
+    <p>Send this link. They’ll make an account, add their details, and land in your home.</p>
+    <div class="invite-body" id="invite-body"></div>
+    <button class="text-btn" type="button" id="invite-swap">Did they send you a code instead? Use theirs</button>
   </dialog>
 
   <dialog class="leaving" id="leaving" aria-labelledby="leaving-title" aria-describedby="leaving-text">
@@ -293,19 +333,22 @@
     </form>
   </dialog>
   <script src="./vendor/supabase.js?v=2.120.1" defer></script>
-  <script src="./account.js?v=1" defer></script>
+  <script src="./account.js?v=2" defer></script>
   <script src="./birthday.js?v=2" defer></script>
   <script src="./calendar.js?v=1" defer></script>
   <script src="./ribbon.js?v=4" defer></script>
   <script src="./cities.js?v=1" defer></script>
-  <script src="./home.js?v=21" defer></script>
-  <script src="./games.js?v=7" defer></script>
-  <script src="./movie.js?v=16" defer></script>
-  <script src="./notify.js?v=5" defer></script>
+  <script src="./together.js?v=1" defer></script>
+  <script src="./home.js?v=23" defer></script>
+  <script src="./games.js?v=8" defer></script>
+  <script src="./movie.js?v=18" defer></script>
+  <script src="./notify.js?v=7" defer></script>
   <script src="./sound.js?v=1" defer></script>
-  <script src="./words.js?v=3" defer></script>
-  <script src="./talk.js?v=5" defer></script>
-  <script src="./app.js?v=62" defer></script>
+  <script src="./words.js?v=4" defer></script>
+  <script src="./threads.js?v=1" defer></script>
+  <script src="./kabus.js?v=1" defer></script>
+  <script src="./talk.js?v=7" defer></script>
+  <script src="./app.js?v=64" defer></script>
   <script src="./buttons.js?v=2" defer></script>
 </body>
 </html>

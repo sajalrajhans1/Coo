@@ -13,10 +13,16 @@ const PROBLEMS = {
   no_home: "Your home isn’t there any more. Please reload the page.",
   signed_out: "Please log in again.",
   slow_down: "That’s a lot of coos for one day. Try again tomorrow.",
-  too_many: "You’ve written 100 letters, which is all we can keep for now.",
+  too_many: "That’s as many as we can keep for now.",
+  own_code: "That’s your own invite. Send it to your partner instead.",
+  photos_today: "That’s 60 photos today. Kabu’s bag is full until tomorrow.",
+  photos_full: "Your photo shelf is full for now.",
+  not_your_turn: "Wait for your turn.",
+  bad_move: "That column is full.",
 };
 async function call(name, args) {
   const { data, error } = await db.rpc(name, args).abortSignal(AbortSignal.timeout(12000));
+  if (error?.code === "PGRST202") throw new Error("Coo is being updated. Please try again in a few minutes."); // the database doesn't know this function yet
   if (error) throw new Error(PROBLEMS[error.message] ?? "That didn’t go through. Check your internet and try again.");
   return data;
 }

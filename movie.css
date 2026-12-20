@@ -5,7 +5,7 @@
 .foyer-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:calc(2.3*var(--u))}
 .foyer h1{font:800 calc(2*var(--u))/1.15 var(--display);letter-spacing:-.03em}
 .there{display:flex;align-items:center;gap:.5em;font-weight:600}
-.there::before{content:"";width:.625em;height:.625em;border-radius:50%;background:#b5a8b4}.there.on::before{background:#22a37f}
+.there::before{content:"";width:.625em;height:.625em;border-radius:50%;background:#b5a8b4}.there.on{padding:.25em .875em;border-radius:999px;background:#1fd968;color:#06351a}.there.on::before{background:var(--white)}
 .there button{margin-left:.375em;padding:.5em 1.125em;border:0;border-radius:999px;background:var(--ink);color:var(--white);font:inherit;cursor:pointer}
 .pick-film{display:flex;flex-direction:column;justify-content:center;background:#ffc9b4;overflow:hidden}
 .pick-film h2{font-size:calc(2.375*var(--u));line-height:1.1;letter-spacing:-.03em}

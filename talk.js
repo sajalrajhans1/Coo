@@ -46,15 +46,58 @@ const Talk = (() => {
   const TURN = { i: "you", im: "you’re", me: "you", my: "your", mine: "yours", myself: "yourself", am: "are", you: "me", your: "my", youre: "I’m", yours: "mine", was: "were" };
   const turned = (t) => t.replace(/[?.!,]+$/, "").split(" ").map((w) => TURN[w] ?? w).join(" ");
 
+  /* ---------- Following the conversation ---------- */
   const history = { dm: [], movie: [], game: [] }, asked = {};
-  function think(raw, ctx) {
+  const thread = {}; // the story or question you two are in the middle of (see threads.js)
+  const KINDS = BRANCHES.map(([k, p]) => [k, whole(p), new RegExp(`^(?:${p})(?![a-z])`, "i")]);
+  const GENERIC = new Set(["lol", "k", "yes", "no", "why", "why2", "wow", "thanks"]); // words that only mean something next to what was said before
+  const LOUD = new Set("loveyou missyou hugkiss sad sick angry stress tired hungry sorry bye callme help letsplay letswatch stopit joke photo swear breakup marry".split(" ")); // these are never just an answer
+  const EMOJI = [[/[😂🤣😆😹😄😁😅]/u, "lol"], [/[❤😍🥰😘💕💖💗😻🥺😭😢🤗]/u, "aww"], [/[😡🤬👎🙄😒]/u, "no"], [/[👍👌✅🙌]/u, "yes"], [/[🤔❓😳😲]/u, "why"], [/[👋]/u, "hi"]];
+  function reaction(s, n) { // is this a laugh, a "why?", a yes, a no...? Longer messages must start with it.
+    if (/^[?!\s]+$/.test(s)) return "why";
+    for (const [k, inside, start] of KINDS) if (["what", "you", "which", "name", "hi"].includes(k) ? n <= 2 && inside.test(s) : n <= 4 ? inside.test(s) : n <= 12 && (["lol", "aww", "sorry"].includes(k) ? inside.test(s) : ["yes", "no", "why"].includes(k) && start.test(s))) return k;
+    return null;
+  }
+  // Answer inside the thread, and move it one step on.
+  function follow(ctx, kind) {
+    const { node } = thread[ctx], k = kind === "what" && !node.what ? "why" : kind;
+    const plain = !node[k] && ["lol", "why", "aww"].includes(k); // this story has nothing special for it: a general answer, and the question stays open
+    let text = plain ? deal(`follow.${k}`, FOLLOW[k]) : deal(`${node.say}${node[k] ? k : "any"}`, node[k] ?? node.any);
+    if (node.then && !(plain && k === "why")) { text += `||${node.then.say}`; thread[ctx] = { node: node.then, until: Date.now() + 600000 }; } else if (!plain) delete thread[ctx];
+    delete asked[ctx];
+    return { id: `story.${k}`, sure: true, text: fill(text) };
+  }
+  const inThread = (ctx) => Boolean(thread[ctx] && Date.now() < thread[ctx].until);
+
+  // After a message that worried them, the jokes stay away for a while, in every chat.
+  let worried = 0;
+  const grave = () => Date.now() - worried < 1200000;
+  const calm = () => ({ id: "calm", sure: true, text: deal("calm", ["I’m still here, and I’m still not joking. Is there someone near you that you could tell?", "Take your time. You don’t have to be funny or fine right now.", "I’m glad you’re still writing. Tele-MANAS is on 14416, day and night, and they’re kind.", "Whatever you feel is okay to say out loud to someone you trust. Would you call them now?"]) });
+
+  function think(said, ctx) {
+    const kabus = Kabus.names(said), raw = kabus.length ? Kabus.strip(said) : said;
+    if (kabus.length && !raw) { // only Kabu emojis: answer what they mean
+      const one = kabus.at(-1);
+      if (grave()) return calm();
+      if (inThread(ctx) && thread[ctx].node[Kabus.means(one)]) return follow(ctx, Kabus.means(one));
+      return { id: `kabu.${one}`, sure: true, text: fill(deal(`kabu.${one}`, Kabus.replies(one))) };
+    }
     const s = tidy(raw), words = s.split(" ").filter(Boolean), short = raw.trim().slice(0, 24), letters = raw.replace(/[^\p{L}]/gu, "");
     const odd = (id, more) => ({ id: `odd.${id}`, sure: true, text: fill(deal(`odd.${id}`, ODD[id]), { raw: short, ...more }) });
     if (CRISIS.test(s)) return { id: "crisis", sure: true, text: "I’m stopping the jokes now. I’m only a demo partner in an app, so I can’t help the way you deserve, but a real person can.||In India you can call Tele-MANAS on 14416, any time, free. Anywhere else, call your local emergency number, or the person you trust most.||Please do it now. You matter a lot more than any of this." };
     if (DANGER.test(s)) return { id: "danger", sure: true, text: "I’m not joking about this one. That isn’t okay, and it isn’t your fault.||I’m only a demo partner, so please reach a real person. In India, call 112 for emergencies or 181, the women’s helpline. Anywhere else, your local emergency number.||If you can, go somewhere safe first and tell someone you trust." };
+    if (grave()) return calm();
     if (!s) return odd("dots");
     if (/[\u0900-\u097F]/.test(raw)) return odd("hindi");
     if (/https?:\/\/|www\.|\.com\b/.test(s)) return odd("link");
+    const faces = /^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(raw), sums = /\d\s*[+*x×/÷-]\s*\d/.test(s);
+    if (inThread(ctx) && !sums && !words.some(smash)) {
+      const kind = faces ? EMOJI.find(([re]) => re.test(raw))?.[1] ?? "any" : reaction(s, words.length), topic = BOOK.find((b) => !BRIEF.has(b.id) && !GENERIC.has(b.id) && b.re.test(s)), question = /\?/.test(s) && words.length > 2;
+      if (kind) return follow(ctx, kind);
+      if (!question && (FOOD.has(topic?.id) || (!topic && thread[ctx].node.food && words.length <= 3))) return follow(ctx, "food");
+      if (!topic || (!question && words.length <= 2 && !LOUD.has(topic.id))) return follow(ctx, "any"); // a short answer is an answer, even when it is also a topic
+      delete thread[ctx]; // you changed the subject, and so do they
+    }
     if (/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(raw)) return /[❤😍🥰😘💕💖💗😻]/u.test(raw) ? entry(BOOK.find((b) => b.id === "hugkiss"), raw, ctx) : /[😂🤣😆😹]/u.test(raw) ? entry(BOOK.find((b) => b.id === "lol"), raw, ctx) : odd("emoji");
     if (/^[?!\s]+$/.test(s)) return odd("question");
     if (/^[.\s…]+$/.test(s)) return odd("dots");
@@ -79,11 +122,16 @@ const Talk = (() => {
     if (ask && Date.now() < ask.until) {
       const yes = /^(yes|yeah|yep|yup|haan|ha|han|ji|sure|of course|ofc|obviously|i did|i have|done|good|fine|great|better|okay|ok|im good|im fine|all good|not bad)\b/.test(s), no = /^(no|nope|nah|nahi|not (yet|really|good|great)|never|i didnt|havent|worse|bad|no yaar)\b/.test(s);
       const meal = ask.key === "food" && (FOOD.has(found?.id) || (!found && words.length <= 6 && !/\?/.test(s)));
-      if (yes || no || meal || (!found && ask.key !== "any" && words.length <= 14)) {
+      if (yes || no || meal || (!found && ask.key !== "any" && words.length <= 14) || (ask.key === "better" && !/\?/.test(s) && words.length <= 14)) {
         delete asked[ctx];
         const set = ANSWERS[ask.key] ?? ANSWERS.any, kind = no ? "no" : yes ? "yes" : "any";
         return { id: `answer.${ask.key}.${kind}`, sure: true, text: fill(deal(`answer.${ask.key}.${kind}`, set[kind])) };
       }
+    }
+    // A laugh, a "why?" or an "ok" is about the last thing they said.
+    if (words.length <= 4 && Date.now() - (spoke[ctx] ?? 0) < 300000 && (!found || GENERIC.has(found.id))) {
+      const kind = /^(and then|then|then what|phir|aur)\W*$/.test(s) ? "more" : /^(k+|ok(ay)?|hm+|acha|accha|cool|nice|fine|alright|oh+|i see)\W*$/.test(s) ? "ok" : reaction(s, words.length);
+      if (FOLLOW[kind] && found?.id !== "thanks") return { id: `follow.${kind}`, sure: true, text: fill(deal(`follow.${kind}`, FOLLOW[kind]), { raw: short.replace(/[.!?]+$/, "") }) };
     }
     const loud = letters.length > 5 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
     if (loud && (!found || Math.random() < 0.35)) return odd("caps");
@@ -107,6 +155,42 @@ const Talk = (() => {
     return { id: b.id, sure: true, act: b.more.act, ask: b.more.ask, text: fill(deal(b.id, list, own), { raw: raw.trim().slice(0, 24).replace(/[.!?]+$/, ""), n, letters: n === 1 ? "letter" : "letters" }) };
   }
 
+  // After answering on a topic they know, they ask you something back. Sometimes a Kabu comes along too.
+  function dress(r, ctx) {
+    const odds = Math.random();
+    if (ctx === "dm" && TAILS[r.id] && !r.text.includes("?") && !r.ask && Date.now() - (tailed[r.id] ?? 0) > 600000) {
+      tailed[r.id] = Date.now();
+      thread[ctx] = { node: TAILS[r.id], until: Date.now() + 600000 };
+      return { ...r, text: `${r.text}||${fill(TAILS[r.id].say)}` };
+    }
+    if (GARNISH[r.id] && odds < 0.45 && !Kabus.names(r.text).length) return { ...r, text: `${r.text} :${any(GARNISH[r.id].split(" "))}:` };
+    return r;
+  }
+  const tailed = {};
+
+  /* ---------- Remembering ---------- */
+  const MINDS = REMEMBER.map(([k, p, asks]) => [k, whole(p), asks]);
+  function remember(line) { // "I have a fever" now, "How’s the fever?" later
+    const s = tidy(Kabus.strip(line));
+    if (/\?|\b(you|your|u|ur)\b|haha|lol/.test(s) || CRISIS.test(s) || DANGER.test(s)) return;
+    const hit = MINDS.find(([, re]) => re.test(s));
+    if (!hit) return;
+    const [k, re] = hit, later = /tomorrow|tmrw|next|kal |monday|week/.test(s) ? 20 : k === "exam" ? 5 : 0;
+    home.life.minds = [...home.life.minds.filter((m) => m.k !== k), { k, x: s.match(re)[0].replace(/[^a-z ]/g, "").trim(), at: Date.now() + (later ? later * 3600000 : 180000) }].slice(-8);
+    keep();
+  }
+  // Something you told them a while ago. Returns false if there is nothing to ask about.
+  function recall() {
+    if (grave()) return true; // not the moment for small talk
+    const due = home.life.minds.find((m) => m.at < Date.now()), asks = due && MINDS.find(([k]) => k === due.k)?.[2];
+    if (!asks) return false;
+    home.life.minds = home.life.minds.filter((m) => m !== due);
+    keep();
+    delete thread.dm;
+    speak("dm", fill(deal(`mind.${due.k}`, asks), { x: due.x })).then(() => { asked.dm = { key: due.k === "sick" || due.k === "sad" ? "better" : "any", until: Date.now() + 300000 }; });
+    return true;
+  }
+
   /* ---------- Saying it ---------- */
   const runs = { dm: 0, movie: 0, game: 0 }, chain = {}, waiting = {}, last = {}, spoke = {};
   const PLACES = {
@@ -118,14 +202,14 @@ const Talk = (() => {
     const run = runs[ctx], place = PLACES[ctx], still = () => !live && home && run === runs[ctx] && place.open();
     spoke[ctx] = Date.now();
     if (/(did you eat|have you eaten)/i.test(text)) asked[ctx] = { key: "food", until: Date.now() + 120000 };
-    else if (/\?["”]?$/.test(text)) asked[ctx] = { key: "any", until: Date.now() + 60000 };
+    else if (/\?["”]?$/.test(Kabus.strip(text)) && !inThread(ctx)) asked[ctx] = { key: "any", until: Date.now() + 60000 };
     return (chain[ctx] = (chain[ctx] ?? Promise.resolve()).then(async () => {
       for (const part of text.split("||")) {
         if (!still()) return;
         await wait(quick ? 150 : 350 + Math.random() * 500);
         if (!still()) return;
         place.type(true);
-        await wait(Math.min(quick ? 1400 : 3400, 450 + part.length * (quick ? 14 : 27)));
+        await wait(Math.min(quick ? 1400 : 3400, 450 + Kabus.strip(part).length * (quick ? 14 : 27)));
         place.type(false);
         if (!still()) return;
         place.say(part);
@@ -133,7 +217,7 @@ const Talk = (() => {
       }
     }).catch(() => {}));
   }
-  function hush(ctx) { runs[ctx]++; clearTimeout(waiting[ctx]?.timer); delete waiting[ctx]; delete asked[ctx]; chain[ctx] = null; PLACES[ctx].type(false); }
+  function hush(ctx) { runs[ctx]++; clearTimeout(waiting[ctx]?.timer); delete waiting[ctx]; delete asked[ctx]; delete thread[ctx]; chain[ctx] = null; PLACES[ctx].type(false); }
 
   // You said something. Wait a moment in case you are still typing, then answer the most interesting part.
   function hear(text, ctx = "dm", photos = 0) {
@@ -146,12 +230,15 @@ const Talk = (() => {
       const lines = w.lines.splice(0), photo = w.photo;
       w.photo = false;
       let best = null;
-      if (w.times.length > 5) best = { id: "odd.fast", text: fill(deal("odd.fast", ODD.fast)) };
+      const serious = lines.find((l) => CRISIS.test(tidy(l)) || DANGER.test(tidy(l))); // always checked first, in every line
+      if (serious || grave()) best = think(serious ?? lines.at(-1) ?? "", ctx);
+      else if (w.times.length > 5) best = { id: "odd.fast", text: fill(deal("odd.fast", ODD.fast)) };
       else if (!lines.length && photo) best = { id: "odd.photo", text: fill(deal("odd.photo", ODD.photo)) };
       else for (const line of lines.reverse()) { const r = think(line, ctx); if (!best || (!best.sure && r.sure)) best = r; if (best.sure) break; }
-      for (const line of lines) history[ctx].push(tidy(line));
+      for (const line of lines) history[ctx].push(tidy(Kabus.strip(line) || line));
       history[ctx].splice(0, Math.max(0, history[ctx].length - 6));
       if (!best) return;
+      if (best.id === "crisis" || best.id === "danger") { worried = Date.now(); delete thread[ctx]; } else if (!grave()) { best = dress(best, ctx); for (const line of lines) if (ctx === "dm") remember(line); }
       last[ctx] = best.id;
       speak(ctx, best.text, ctx === "game").then(() => { if (best.ask) asked[ctx] = { key: best.ask, until: Date.now() + 120000 }; if (ctx === "dm" && best.act) act(best.act, lines.join(" ").toLowerCase()); });
     }, ctx === "game" ? 500 : 900 + Math.random() * 600);
@@ -174,10 +261,19 @@ const Talk = (() => {
 
   /* ---------- Talking without being asked ---------- */
   function remark(ctx, id, list, chance = 1) { // skip it if they only just spoke
-    if (live || Math.random() > chance || (chance < 1 && Date.now() - (spoke[ctx] ?? 0) < 6000)) return;
+    if (live || grave() || Math.random() > chance || (chance < 1 && Date.now() - (spoke[ctx] ?? 0) < 6000)) return;
     speak(ctx, fill(deal(id, list)), true);
   }
-  const starter = () => speak("dm", fill(deal("starters", [...STARTERS.all, ...STARTERS[who()], ...STARTERS[who()]])));
+  function starter() { // first anything they remember, then a story they haven’t told you yet
+    if (recall()) return;
+    const mine = STORIES.filter((t) => !t.by || t.by === who()), fresh = mine.filter((t) => !home.life.told.includes(STORIES.indexOf(t)));
+    const one = any(fresh.filter((t) => t.by).length && Math.random() < 0.4 ? fresh.filter((t) => t.by) : fresh.length ? fresh : mine);
+    home.life.told = [...(fresh.length ? home.life.told : []), STORIES.indexOf(one)];
+    keep();
+    const run = runs.dm;
+    speak("dm", fill(one.say)).then(() => { if (run === runs.dm) thread.dm = { node: one, until: Date.now() + 1800000 }; });
+  }
+  const greeted = () => { thread.dm = { node: { say: "hello", ...GREET[who()] }, until: Date.now() + 1800000 }; };
   const movie = (event, chance, shelf) => remark("movie", `cinema.${event}`, event === "during" ? [...CINEMA.during, ...(CINEMA[shelf] ?? [])] : CINEMA[event], chance);
   const after = () => remark("dm", "cinema.end", CINEMA.end);
   function game(event, chance) {
@@ -189,7 +285,7 @@ const Talk = (() => {
     const wrong = mix(["a potato", "a sad potato", "my uncle", "a map of Kerala", "a broken umbrella", "an angry samosa", "a chair? A chair with feelings", "a cloud that gave up", "your handwriting", "a very tired octopus"]);
     speak("game", `Okay let me see. Is it ${wrong[0]}?||Wait wait. ${cap(wrong[1])}?||OH. It’s a ${name}! ${any(["I’m framing it", "Ten out of ten. I’d steal it from a museum", "How did I not see that. (I know how)", "That’s the best worst drawing I’ve ever seen"])}`, true);
   }
-  return { hear, think, hush, starter, movie, after, game, guess };
+  return { hear, think, hush, starter, recall, greeted, movie, after, game, guess };
 })();
 
 /* ---------- The chat beside a game ---------- */
@@ -226,7 +322,7 @@ const Banter = (() => {
   let timer = 0;
   function peek(text) { // the chat is closed: show the line for a moment at the bottom
     $("banter-news").classList.add("news");
-    $("banter-peek").replaceChildren(el("span", { className: "peek-face" }, face(other(home.me))), text);
+    $("banter-peek").replaceChildren(el("span", { className: "peek-face" }, face(other(home.me))), el("span", {}, ...Kabus.rich(text)));
     $("banter-peek").hidden = false;
     clearTimeout(timer);
     timer = setTimeout(() => { $("banter-peek").hidden = true; }, 2200 + text.length * 45);
@@ -248,9 +344,10 @@ const Banter = (() => {
     $("banter-news").onclick = $("banter-peek").onclick = $("banter-hide").onclick = toggle;
     $("banter-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = $("banter-text").value.trim();
+      if ($("banter-text").disabled || !id) return;
+      const text = ($("banter-text").value.trim() + Kabus.take(e.target)).trim();
       $("banter-text").focus();
-      if (!text || !id) return;
+      if (!text) return;
       $("banter-text").value = "";
       add(true, text);
       if (live) Movie.say(text); else Talk.hear(text, "game");

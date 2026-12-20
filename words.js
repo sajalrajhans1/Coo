@@ -235,7 +235,7 @@ const WORDS = [
   ]],
   ["bro", "bro|bruh|dude|bhai|buddy|mate|man$|sir|madam|boss$", ["Did you just call me bro? After everything?", "Bhai?? BHAI?? I’m going to lie down", "Yes, sir or madam, your complaint has been registered", "Dude me one more time and I’m changing your contact name"]],
   ["baba", "babe|jaan|jaanu|sweetheart|honey|darling|love$|cutie|cutiepie|shona|babu", ["Yes? What do you want. You want something", "Okay who are you and what have you done with {me}", "Say it in a voice note. I need it for my records", "That’s me. I’m jaan. Continue"]],
-  ["lol", "lol|lmao|rofl|haha+|hehe+|hihi|hahah.*|😂|🤣|funny|thats funny", ["I know. I’m wasted on this job", "Did you actually laugh or just breathe out of your nose?", "Write that down, I’ll never be that funny again", "Thank you, I’ll be here till the last metro"]],
+  ["lol", "lol|lmao|rofl|haha+|hehe+|hihi|hahah.*|😂|🤣|funny|thats funny", ["I know. I’m wasted on this job", "Did you actually laugh or just breathe out of your nose?", "Write that down, I’ll never be that funny again", "I’d like to thank my mother, and the metro for being late"]],
   ["thanks", "thank|thanks|thx|ty|dhanyavad|shukriya", ["You’re welcome. I accept cash, hugs and momos", "Anytime. Except before 9 am", "So polite. Who raised you? Tell them good job"]],
   ["k", "k|kk|okay|ok|hmm+|hm+|^oh+$|acha|accha|fine|alright|cool|nice|theek hai|thik hai|i see|whatever", [
     "“{raw}”? That’s it? That’s the message?", "Wow. A whole {n} {letters}. I feel spoiled", "That “{raw}” had layers. I’m unpacking them", "Are you “{raw}” okay or “{raw}” we-need-to-talk?", "I wrote you a novel and you gave me a “{raw}”",
@@ -314,12 +314,6 @@ const FALLBACK = {
 };
 
 /* ---------- When they start the conversation ---------- */
-const STARTERS = {
-  all: ["I just saw someone with your exact walk and nearly said hi to a stranger", "Quick question. If I was a vegetable, would you still love me?", "I had a whole conversation with you in my head. You were very rude", "Guess who wore two different socks today", "Someone’s ringtone is our song. I’m being so normal about it", "Reminder: you owe me one hug, two fries and an apology from March", "I’m bored. Say something scandalous about your neighbours", "Did you eat? Don’t lie, I can tell from your typing", "A child just called me uncle or aunty. I’m not okay", "What if we opened a momo stall. I’m 80 percent serious", "The person next to me is reading our chat. Say hi to them", "I have five minutes. Entertain me"],
-  m: ["I spent an hour choosing between two whites. They were the same white", "Sending you a voice note in my head. It’s seven minutes long"],
-  w: ["New joke. What’s a train’s favourite snack? Chew chew. Please don’t leave me", "Did you eat? This is your scheduled reminder"],
-  o: ["Cloud report: one looks like your nose", "I have a second dinner planned and nobody to defend me"],
-};
 
 /* ---------- At the movies ---------- */
 const CINEMA = {
