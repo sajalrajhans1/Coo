@@ -10,3 +10,11 @@ function aim(e) {
 }
 document.addEventListener("pointerover", aim);
 document.addEventListener("pointerout", aim);
+// The phone menu closes when you tap anywhere else, or press Escape.
+{
+  const more = document.querySelector("details.nav-more");
+  if (more) {
+    document.addEventListener("pointerdown", (e) => { if (!more.contains(e.target)) more.open = false; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && more.open) { more.open = false; more.firstElementChild.focus(); } });
+  }
+}

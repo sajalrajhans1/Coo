@@ -323,4 +323,22 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
   .hero .trailer-open{justify-content:center;width:100%;margin-top:.75rem;min-height:3rem;background:none;font-size:1rem}
 }
 @media (max-width:760px) and (max-aspect-ratio:4/5) and (max-height:700px){.landing{--s:min(116vw,50dvh);--low:2.5dvh}.hero .btn{min-height:3.125rem}.hero .trailer-open{margin-top:.5rem}}
-@media (max-width:345px){.links a:first-child{display:none}}
+
+/* Phones: the name, one clear button and a menu. Nothing else in the bar. */
+.nav-more{display:none}
+@media (max-width:760px){
+  :root{--nav-h:4rem}
+  .nav{grid-template-columns:1fr auto auto;gap:.5rem;padding:0 .5rem 0 .875rem;background:rgb(255 255 255/.94)}
+  .nav .links,.nav .account>a:first-child{display:none}
+  .brand{font-size:1.5rem;gap:.5rem}.brand img{width:2.5rem;height:2.5rem}
+  .nav .btn{min-height:3rem;padding:0 1.375rem;font-size:1rem;font-weight:700}
+  .nav-more{display:block;position:relative}
+  .nav-more summary{position:relative;width:3rem;height:3rem;border-radius:50%;background:#f1edf0;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .nav-more summary::-webkit-details-marker{display:none}
+  .nav-more summary i{position:absolute;left:.9375rem;top:1.4375rem;width:1.125rem;height:.125rem;border-radius:2px;background:var(--ink);transform:translateY(-.25rem);transition:transform .25s var(--ease)}
+  .nav-more summary i+i{transform:translateY(.25rem)}
+  .nav-more[open] summary i{transform:rotate(45deg)}.nav-more[open] summary i+i{transform:rotate(-45deg)}
+  .nav-more-list{position:absolute;right:-.5rem;top:calc(100% + .875rem);display:grid;width:min(16rem,calc(100vw - 2*var(--gap)));padding:.5rem;border-radius:1.75rem;background:var(--white);box-shadow:0 20px 60px rgb(43 33 48/.24);animation:settle .25s var(--ease) both}
+  .nav .nav-more-list a:not(.brand,.btn){display:flex;align-items:center;min-height:3.25rem;padding:0 1.125rem;border-radius:1.25rem;font-size:1.125rem;font-weight:600}
+}
+@media (max-width:345px){.nav .btn{padding:0 1rem}}
