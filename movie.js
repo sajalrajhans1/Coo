@@ -137,16 +137,27 @@ const Movie = (() => {
     $("side-closed").hidden = true;
     $("side-text").placeholder = `Message ${yours().n}`;
     $("screen").classList.toggle("own", Boolean(film.own));
+    if (!$("theatre").open) { $("theatre").showModal(); Sound.play("projector"); }
     $("room").append($("toast")); // messages must show above the pop-up
-    if (!$("theatre").open) $("theatre").showModal();
+    Notes.place();
     paintChat();
     paintVeil();
     paintSeats();
     if (film.own) loaded = true; else load(mark);
     send("here", state());
     // A demo partner can't really come online, so their seat fills itself and a guest can still watch.
-    if (!live) setTimeout(() => { if (mark === opening) { demoHere = true; paintSeats(); meet(); } }, 2600);
+    if (!live) setTimeout(() => { if (mark === opening) { demoHere = true; Guestmate.wake(); paintSeats(); meet(); Talk.movie("sit", 0.7); } }, 2600);
     else meet();
+  }
+  // The demo partner keeps you company: a remark or a reaction every now and then.
+  async function company(mark) {
+    Talk.movie("start");
+    while (mark === opening && phase === "on") {
+      await wait(28000 + Math.random() * 40000);
+      if (mark !== opening || phase !== "on" || !agreed.playing) continue;
+      if (Math.random() < 0.35) float(Object.keys(REACTIONS)[Math.floor(Math.random() * 5)], false);
+      else Talk.movie("during", 0.9, FILMS.find((f) => f[0] === film.id)?.[5]);
+    }
   }
   function reset() {
     opening++;
@@ -161,6 +172,7 @@ const Movie = (() => {
   }
   function close() {
     if (!film) return;
+    Talk.hush("movie");
     saveNight();
     send("bye");
     reset();
@@ -168,6 +180,7 @@ const Movie = (() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     $("area").append($("toast"));
     $("theatre").close();
+    Notes.place();
     paint();
   }
   function leave() { // in the middle of a film, ask first
@@ -201,7 +214,7 @@ const Movie = (() => {
       const here = together(), back = agreed.at > 5, online = isOnline();
       if (here) { veil("seated", () => curtain(seatsArt(), "You’re both here", "Getting the film ready…")); return; }
       veil(`wait${back}${online}`, () => curtain(seatsArt(), back ? `${you} stepped out` : `Saving a seat for ${you}`,
-        !live ? `${you} is a demo partner, so this seat fills itself.` : back ? "The film is paused. It carries on when you’re both back." : online ? "They’re on Coo, and the invite is on their screen." : "They’re not on Coo right now. The film starts when you’re both here.",
+        !live ? Guestmate.here() ? `${you} is on Coo and saw your invite. Coming over now.` : `${you} is a demo partner, so this seat fills itself.` : back ? "The film is paused. It carries on when you’re both back." : online ? "They’re on Coo, and the invite is on their screen." : "They’re not on Coo right now. The film starts when you’re both here.",
         ...(live && !online ? [button("Send them a message", "btn-light", async (e) => {
           const b = e.currentTarget;
           b.disabled = true;
@@ -245,6 +258,7 @@ const Movie = (() => {
     for (const n of ["3", "2", "1"]) {
       veil(`n${n}${Date.now()}`, () => el("div", { className: "curtain" }, el("strong", { className: "count", textContent: n })));
       tell(n);
+      Sound.play("tick");
       await wait(1000);
       if (mark !== opening || phase !== "count") return;
     }
@@ -259,6 +273,7 @@ const Movie = (() => {
     send("here", state());
     paintVeil();
     if (!film.own) follow();
+    if (!live && from < 5) company(mark);
   }
   function stepOut() { // your partner left in the middle: hold the film for them
     if (phase !== "on" && phase !== "count" && phase !== "ready") { paintVeil(); return; }
@@ -277,6 +292,8 @@ const Movie = (() => {
     agree(false, 0);
     send("here", state());
     saveNight();
+    Talk.hush("movie");
+    if (!live) setTimeout(Talk.after, 4000); // their verdict comes to your messages
     $("side-form").hidden = true;
     $("side-closed").hidden = false;
     $("side-closed-text").textContent = night.saved ? `The film is over, so this chat is closed. You’ll find it in your messages with ${yours().n}.` : "The film is over, so this chat is closed.";
@@ -340,6 +357,7 @@ const Movie = (() => {
       if (s !== 1 && s !== 2) return;
       if (phase !== "on") { if (s === 1) yt.pauseVideo(); return; } // nothing plays before you are both there
       if ((s === 1) === agreed.playing && Math.abs(at - expected()) < 2) return; // this is us following along
+      if ((s === 1) !== agreed.playing) Talk.movie(s === 1 ? "play" : "pause", 0.6);
       agree(s === 1, at);
       send("here", { ...state(), by: true });
     }, 350);
@@ -382,6 +400,7 @@ const Movie = (() => {
     lastReact = Date.now();
     if (!calmly) float(kind, true);
     send("react", { r: kind });
+    if (!live && phase === "on" && Math.random() < 0.6) setTimeout(() => { if (film) float(Math.random() < 0.7 ? kind : "laugh", false); Talk.movie("react", 0.35); }, 700 + Math.random() * 900);
   }
   function float(kind, mineToo) {
     const box = $("floats");
@@ -391,6 +410,7 @@ const Movie = (() => {
     pic.style.setProperty("--tilt", `${Math.random() * 24 - 12}deg`);
     box.append(pic);
     setTimeout(() => pic.remove(), calm.matches ? 1500 : 3200);
+    Sound.play("react", 0.45);
   }
 
   /* ---------- Tonight's chat: separate from Messages ---------- */
@@ -428,8 +448,10 @@ const Movie = (() => {
     if (m.kind === "bye" || m.kind === "off") { const was = film && together(); theirs = null; hideCall(); if (was) stepOut(); paintSeats(); }
     if (m.kind === "react" && film && Object.hasOwn(REACTIONS, String(m.r))) float(m.r, false);
     if (m.kind === "say" && film && phase !== "end" && typeof m.t === "string" && m.t.trim()) chatted(false, m.t.trim().slice(0, 300));
+    if (m.kind === "gsay" && current && typeof m.t === "string" && m.t.trim()) Banter.add(false, m.t.trim().slice(0, 300));
     if (m.kind === "over" && film?.own) ended();
     if (m.kind === "count" && film && phase !== "on" && phase !== "end" && Number.isFinite(Number(m.at))) { agree(false, Math.max(0, Number(m.at))); countdown(); }
+    if (m.kind === "game" && m.game === "brain" && current !== "brain" && !film) Notes.game("brain");
     if (m.kind === "here") heardFilm(m);
     paintThere();
   }
@@ -450,15 +472,16 @@ const Movie = (() => {
     else if (theirs.playing && agreed.playing && expected() - at > 4) { agree(true, at); follow(); } // wait for the slower one
   }
   // The invite: shows on whatever screen you are on.
+  let called = "";
   function paintCall() {
     const on = !film && around() && theirs.phase !== "end" && theirs.night !== refused;
     if (!on) { hideCall(); return; }
-    $("call-face").replaceChildren(face(other(home.me)));
-    $("call-title").textContent = `${yours().n} is saving you a seat`;
-    $("call-film").textContent = theirs.film.own ? "A film on your own screens" : theirs.film.title || "A film from YouTube";
-    $("call").hidden = false;
+    if (called === theirs.night + theirs.film.title) return; // already on screen
+    called = theirs.night + theirs.film.title;
+    Notes.movie(theirs.film, () => { called = ""; join(); }, () => { refused = theirs?.night ?? ""; called = ""; });
   }
-  function hideCall() { $("call").hidden = true; }
+  function hideCall() { if (called) { called = ""; Notes.drop("movie"); } }
+  const join = () => { if (around()) open(theirs.film, true); else hideCall(); };
   function paintThere() {
     $("there").hidden = !live;
     if (!live) return;
@@ -472,7 +495,7 @@ const Movie = (() => {
     const on = together();
     $("their-seat").classList.toggle("away", !on);
     $("their-seat-line").textContent = on || phase === "end" ? yours().n : `Waiting for ${yours().n}`;
-    $("side-seen").textContent = !live ? "Demo partners don’t write back" : on ? `${yours().n} is here` : `Waiting for ${yours().n}`;
+    $("side-seen").textContent = !live ? (on ? `${yours().n} is here` : `Waiting for ${yours().n}`) : on ? `${yours().n} is here` : `Waiting for ${yours().n}`;
   }
 
   /* ---------- Wiring, once ---------- */
@@ -480,16 +503,13 @@ const Movie = (() => {
     $("film-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const input = e.target.elements.link, id = videoId(input.value);
-      $("film-problem").textContent = id ? "" : input.value.trim() ? "That isn’t a YouTube link. For anything else, use the countdown." : "Paste a YouTube link first.";
+      $("film-problem").textContent = id ? "" : input.value.trim() ? "That isn’t a YouTube link. The other apps are coming soon." : "Paste a YouTube link first.";
       if (!id) { input.focus(); return; }
       input.value = "";
       open({ id, title: "" });
     });
     $("film-form").addEventListener("input", () => { $("film-problem").textContent = ""; });
-    $("own-start").onclick = () => open({ own: true });
-    const join = () => { if (around()) open(theirs.film, true); else hideCall(); };
-    $("call-join").onclick = $("there-join").onclick = join;
-    $("call-no").onclick = () => { refused = theirs?.night ?? ""; hideCall(); };
+    $("there-join").onclick = join;
     $("shelves").append(...Object.entries(SHELVES).map(([k, t]) => { const b = el("button", { type: "button", textContent: t, onclick: () => { shelf = k; paint(); } }); b.dataset.shelf = k; return b; }));
     const slide = (way) => $("films").scrollBy({ left: way * $("films").clientWidth * 0.85, behavior: calm.matches ? "auto" : "smooth" });
     $("films-back").onclick = () => slide(-1);
@@ -513,11 +533,13 @@ const Movie = (() => {
       if (!text || !film) return;
       $("side-text").value = "";
       chatted(true, text);
-      send("say", { t: text });
+      Sound.play("send", 0.5);
+      if (live) send("say", { t: text }); else Talk.hear(text, "movie");
     });
     setInterval(beat, 1000);
     addEventListener("pagehide", () => { if (film) saveNight(); send("off"); });
   }
 
-  return { init, paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello") };
+  return { init, paint, connect, forget, close, nights, cleanNight, nightCard, greet: () => send("hello"), online: isOnline, start: (next) => { go("movie"); open(next); }, films: FILMS, fillChat, playing: () => Boolean(film) && phase === "on", seated: () => Boolean(film) && demoHere && phase !== "end", say: (t) => send("gsay", { t }),
+    fromPartner: (t) => { if (film) chatted(false, t); }, typing: (on) => { $("side-typing").hidden = !on; if (on) $("side-chat").scrollTop = $("side-chat").scrollHeight; }, waiting: (game) => { if (!isOnline()) return; send("game", { game }); toast(`${yours().n} knows you’re waiting.`); } };
 })();

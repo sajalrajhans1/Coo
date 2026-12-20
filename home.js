@@ -57,6 +57,7 @@ function lifeOf(v) {
   return {
     steps: Math.max(0, Math.floor(Number(v?.steps) || 0)), status: mood(v?.status), note: text(v?.note, 280),
     done: v?.done && typeof v.done === "object" ? v.done : {}, chat: keepPhotos(list(v?.chat, (m) => typeof m?.t === "string" || typeof m?.img === "string" || Array.isArray(m?.imgs)).slice(-100)), past: v?.past === true ? 1 : Number(v?.past) || 0,
+    hello: text(v?.hello, 10), asked: text(v?.asked, 10), // the days the demo partner said hi and asked to play
     wishes: list(v?.wishes, (w) => typeof w === "string").slice(0, 30), kept: list(v?.kept, (n) => typeof n?.t === "string"),
     photo: typeof v?.photo?.src === "string" && v.photo.src.startsWith("data:image/") ? { day: v.photo.day, src: v.photo.src } : null,
   };
@@ -132,6 +133,7 @@ function arriveKabu() {
   $("delivery-note").textContent = theirs || `${yours().n} hasn’t hidden a note yet. Maybe next time.`;
   $("delivery-mine").textContent = mine ? `Yours is waiting for ${yours().n}.` : `You didn’t hide a note this time. Write one now, before Kabu sets off again.`;
   $("delivery").showModal();
+  Sound.play("coo");
 }
 function flyAgain() { // both notes have been read: keep theirs, empty the envelope, start over
   const life = home.life;
@@ -206,20 +208,20 @@ function dayName(at) {
   const ago = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86400000);
   return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : new Date(at).toLocaleDateString("en-IN", ago < 7 ? { weekday: "long" } : { day: "numeric", month: "long" });
 }
-// Demo partners are never online: they were last seen when they sent their last message.
+// Demo partners come online a little after you do (see notify.js). Until then, they were last seen at their last message.
 const lastHere = () => lines().findLast((m) => !m.me && !m.night)?.at;
-const isHere = () => live && Boolean(lastHere()) && Date.now() - new Date(lastHere()) < 120000; // active in the last two minutes
+const isHere = () => (live ? Movie.online() || (Boolean(lastHere()) && Date.now() - new Date(lastHere()) < 120000) : Guestmate.here()); // on Coo now, or active in the last two minutes
 function seenText() {
   const at = lastHere();
+  if (isHere()) return Guestmate.typing() ? "Typing…" : "Online";
   if (!at) return "";
-  if (isHere()) return "Online";
   const day = dayName(at);
   return `Last seen ${day === "Today" ? `at ${clock(at)}` : day === "Yesterday" ? "yesterday" : day}`;
 }
 function paintSeen() {
   const text = seenText(), here = isHere();
   $("chat-seen").textContent = text;
-  $("chat-seen").classList.toggle("online", text === "Online");
+  $("chat-seen").classList.toggle("online", here);
   $("their-here").textContent = here ? "Online" : "Offline";
   $("their-here").classList.toggle("on", here);
 }
@@ -314,16 +316,20 @@ function paintTray() {
 async function sendMessage(text, imgs = []) {
   if (live) {
     await call("coo_send", { p_note: text });
+    Sound.play("send");
     await sync();
     paintTalk();
     return;
   }
   home.life.chat = keepPhotos([...home.life.chat, { me: true, t: text, ...(imgs.length ? { imgs } : {}), at: Date.now() }]);
   paintTalk();
-
+  Sound.play("send");
+  Guestmate.hear(text, imgs.length);
 }
 function markNews() {
-  document.querySelector(".screens [data-tab=messages]").classList.toggle("news", !live && Boolean(home.life.unread) && view !== "messages");
+  const tab = document.querySelector(".screens [data-tab=messages]"), n = Number(home.life.unread) || 0;
+  tab.classList.toggle("news", !live && n > 0 && view !== "messages");
+  tab.dataset.n = n || "";
 }
 
 /* ---------- Wiring, once ---------- */

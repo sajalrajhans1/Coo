@@ -101,10 +101,16 @@ function openGame(id) {
   $("arena-help").onclick = () => explain(id);
   document.title = `${GAMES[id].name} | Coo`;
   $("arena-back").focus({ preventScroll: true });
+  Banter.open(id);
   GAMES[id].start();
+  if (!live) { Guestmate.wake(); Talk.game("start"); }
+  Notes.drop("game");
+  Notes.drop("turn");
+  if (live && id === "brain") Movie.waiting(id); // the one game real couples share so far
 }
 function closeGame() {
   if (!current) return;
+  Banter.close();
   current = null;
   run++;
   $("stage").replaceChildren();
@@ -128,6 +134,7 @@ const movedLine = () => el("p", { className: "moved", textContent: `Kabu just fl
 const allGames = (cls = "btn-light") => button("All games", cls, () => go("play"));
 function finish({ good, score, title, line, again = "Play again", replay, extra }) {
   const moved = counted();
+  Sound.play(good ? "win" : "lose");
   stage("ending", art(good ? "kabu-win" : "kabu-hug", "cheer"),
     el("div", {}, ...(score ? [el("p", { className: "big", textContent: score })] : []), el("h2", { textContent: title }), el("p", { textContent: line }),
       ...(extra ? [extra] : []), ...(moved ? [movedLine()] : []),
@@ -208,6 +215,8 @@ function brainAsk(i, marks) {
       await wait(calm.matches ? 0 : 700);
       if (!here()) return;
       you.say(word(options[reply]), match);
+      Sound.play(match ? "match" : "miss");
+      Talk.game(match ? "brain.match" : "brain.miss", 0.5);
     }
     const line = match ? "Same brain!" : known ? "Not this time" : `${yours().n} hasn’t answered yet`, now = [...marks, match], t = live ? tally(round) : null;
     const left = live ? t.left[0] : i < 4 ? i + 1 : undefined;
@@ -222,6 +231,7 @@ function brainAsk(i, marks) {
   }
 }
 function brainEnd(score) {
+  Talk.game("after");
   if (!live) note({ brain: round + 1 });
   finish({
     good: score >= 3, score: `${score}/5`, again: live ? "See our rounds" : "Play another round", replay: brain,
@@ -251,6 +261,8 @@ function likely(i = 0, marks = [], given = []) {
     await wait(calm.matches ? 0 : 750);
     if (!here()) return;
     chip(theyPickMe, rival(), "theirs");
+    Talk.game(isMe ? "likely.me" : "likely.them", 0.5);
+    Sound.play(isMe === theyPickMe ? "match" : "miss");
     const match = isMe === theyPickMe, line = match ? `You both said ${name(isMe)}` : "You two need to talk about this", all = [...marks, match], votes = [...given, isMe];
     const on = button(i < 6 ? "Next" : "See how it went", "btn-dark", () => (i < 6 ? likely(i + 1, all, votes) : end(all, votes)));
     next.append(el("p", { textContent: line }), on);
@@ -260,6 +272,7 @@ function likely(i = 0, marks = [], given = []) {
   function end(all, votes) {
     const agreed = all.filter(Boolean).length, forMe = votes.filter(Boolean).length;
     note({ likely: r + 1 });
+    Talk.game("after");
     finish({
       good: agreed >= 4, score: `${agreed}/7`, again: "Play another round", replay: () => likely(),
       title: agreed === 7 ? "You agree on everything" : agreed >= 4 ? "You mostly agree" : "Let the arguing begin",
@@ -347,6 +360,7 @@ function four() {
     b[at] = who;
     put(at, who, true);
     note({ board: b.join("") });
+    setTimeout(() => { if (here()) Sound.play("coin"); }, calm.matches ? 0 : 370); // as it lands
     await wait(calm.matches ? 0 : 520);
     if (!here()) return true;
     const line = winOf(b), won = who === "a";
@@ -356,6 +370,7 @@ function four() {
     turn(false);
     you.node.classList.remove("up");
     count();
+    Talk.game(!line ? "draw" : won ? "win" : "lose");
     status.textContent = !line ? "The board is full" : won ? "Four in a row!" : `${rival()} got four`;
     if (line) { coins.classList.add("over"); for (const i of line) coins.querySelector(`[data-at="${i}"]`).classList.add("won"); }
     await wait(1700);
@@ -370,12 +385,21 @@ function four() {
   async function reply() {
     await wait(calm.matches ? 200 : 650 + Math.random() * 500);
     if (!here()) return;
-    if (!await land(theirMove(b), "b")) turn(true);
+    if (await land(theirMove(b), "b")) return;
+    turn(true);
+    const moves = b.filter((v) => v !== ".").length;
+    setTimeout(() => { if (here() && !busy && b.filter((v) => v !== ".").length === moves) Talk.game("four.idle"); }, 35000);
   }
   async function drop(c) {
     if (busy || fallsTo(b, c) < 0) return;
+    const at = fallsTo(b, c);
+    b[at] = "b";
+    const saved = Boolean(winOf(b)); // they were about to win here
+    b[at] = ".";
     turn(false);
-    if (!await land(c, "a")) reply();
+    if (await land(c, "a")) return;
+    Talk.game(saved ? "four.block" : "four.think", saved ? 1 : 0.22);
+    reply();
   }
 }
 
@@ -401,6 +425,8 @@ function momo() {
     const gain = { momo: 1, "momo-gold": 3, chilli: -2 }[item.kind];
     score = Math.max(0, score + gain);
     show();
+    Sound.play({ 1: "pop", 3: "gold", "-2": "chilli" }[gain]);
+    if (gain !== 1) Talk.game(gain > 0 ? "momo.gold" : "momo.chilli", 0.5);
     item.node.className = gain > 0 ? "treat got" : "treat ouch";
     const pop = el("b", { className: gain > 0 ? "plus" : "plus minus", textContent: gain > 0 ? `+${gain}` : `−${-gain}` });
     pots[i].append(pop);
@@ -424,6 +450,7 @@ function momo() {
     for (const n of ["3", "2", "1", "Go!"]) {
       const beat = el("span", { textContent: n });
       count.replaceChildren(beat);
+      Sound.play(n === "Go!" ? "match" : "tick");
       await wait(n === "Go!" ? 450 : 650);
       if (!here()) return;
     }
@@ -443,13 +470,14 @@ function momo() {
     if (!here()) return;
     const old = book().best, best = Math.max(old, score), record = old > 0 && score > old;
     note({ momo: book().momo + 1, best });
+    Talk.game(score > goal ? "win" : score === goal ? "draw" : "lose");
     finish({
       good: score > goal, score: `${score} : ${goal}`, replay: momo, again: "Go again",
       title: score > goal ? "More momos for you!" : score === goal ? "A perfect tie" : `${rival()} ate more`,
       line: record ? `${plural(score, "momo")} is your new best.` : score > goal ? "Now share them. Those are the rules." : score === goal ? "Split the last one in half." : `Your best so far is ${best}. Watch out for the chillies.`,
     });
   }
-  const keys = (e) => { if (!here()) { removeEventListener("keydown", keys); return; } if (/^[1-9]$/.test(e.key)) snatch(Number(e.key) - 1); };
+  const keys = (e) => { if (!here()) { removeEventListener("keydown", keys); return; } if (/^[1-9]$/.test(e.key) && !e.target.closest?.("input")) snatch(Number(e.key) - 1); };
   addEventListener("keydown", keys);
 }
 
@@ -483,6 +511,8 @@ function doodle() {
     if (filled.length < answer.length) return;
     if (filled.map((x) => x.textContent).join("") === answer) { reveal(true); return; }
     row.classList.add("wrong");
+    Sound.play("miss");
+    Talk.game("doodle.wrong", 0.7);
     line.textContent = "Not quite. Try again.";
     await wait(650);
     if (!here() || over) return;
@@ -492,6 +522,8 @@ function doodle() {
   }
   function reveal(right) {
     over = true;
+    Sound.play(right ? "match" : "miss");
+    Talk.game(right ? "doodle.right" : "doodle.gaveup");
     slots.forEach((s, i) => { s.textContent = answer[i]; });
     row.className = `slots ${right ? "right" : ""}`;
     sketch.style.animation = "none";
@@ -505,7 +537,7 @@ function doodle() {
   }
   const typing = (e) => {
     if (!here()) { removeEventListener("keydown", typing); return; }
-    if ($("how").open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($("how").open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input")) return; // typing in the chat
     if (e.key === "Backspace") back();
     else if (/^[a-z]$/i.test(e.key)) { const t = tiles.find((x) => !x.disabled && x.textContent === e.key.toUpperCase()); if (t) add(t); }
   };
@@ -561,16 +593,18 @@ function draw(name, theirs) {
       group("crayons", "Colours", Object.entries(CRAYONS).map(([t, c]) => [t, `--c:${c}`, () => { colour = c; }])),
       el("div", { className: "tools" }, group("sizes", "Line size", [["Thin", "--s:.5em", () => { size = 12; }], ["Thick", "--s:1.125em", () => { size = 30; }]]), undo, clear), send));
   redraw();
+  Talk.game("doodle.draw", 0.8);
 }
 function sentDoodle(name, src, theirs) {
   note({ doodle: book().doodle + 1 });
   const print = (img, who, text) => el("figure", { className: "paper small" }, img, el("figcaption", {}, who, text));
   finish({
     good: true, title: "Both straight to the fridge door", again: "Guess another", replay: doodle,
-    line: live ? `Kabu loves your ${name}. He’s keeping it.` : `${yours().n} is a demo partner, so nobody has guessed your ${name} yet.`,
+    line: live ? `Kabu loves your ${name}. He’s keeping it.` : `${yours().n} is guessing your ${name} in the chat.`,
     extra: el("div", { className: "pair-of" }, print(art(`doodle-${theirs}`), theirFace(), bare(theirs)), print(el("img", { src, alt: `Your drawing of ${name}` }), face(home.me), name)),
   });
   $("stage").classList.add("gallery");
+  if (!live) Talk.guess(name);
 }
 
 /* ---------- 6. Pillow Talk ---------- */
@@ -600,7 +634,9 @@ function pillow() {
     await wait(calm.matches ? 0 : 900);
     if (!here()) return;
     answers.append(said(theirFace(), reply, "theirs"));
+    Sound.play("message", 0.6);
     tell(`${rival()} wrote: ${reply}`);
+    Talk.game("pillow.after");
     if (moved) on.before(movedLine());
     const more = button("Another question", "btn-dark", pillow);
     on.append(more, allGames());

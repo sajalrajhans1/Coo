@@ -197,6 +197,7 @@ function showPics() {
   }));
 }
 function beginOnboarding() {
+  Guestmate.stop();
   $("shell").hidden = true;
   $("start").hidden = false;
   document.title = "Welcome to Coo";
@@ -264,7 +265,7 @@ function go(tab) {
   document.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   document.title = `${TITLES[tab]} | Coo`;
   if (tab === "home") paintFlight();
-  if (tab === "messages") { home.life.unread = false; $("album").hidden = true; document.querySelector(".talkbox").hidden = false; paintTalk(); if (live) arrive(); if (!phone.matches) $("chat-text").focus(); }
+  if (tab === "messages") { home.life.unread = 0; $("album").hidden = true; document.querySelector(".talkbox").hidden = false; paintTalk(); if (live) arrive(); if (!phone.matches) $("chat-text").focus(); }
   markNews();
   if (tab === "letters" && live) { seen.letter = shared.letters[0]?.id ?? seen.letter; write(SEEN_KEY, seen); }
   if (live) news();
@@ -302,6 +303,7 @@ function enter() {
   $("shell").hidden = false;
   paint();
   go("home");
+  if (!live) Guestmate.begin();
 }
 // A round picture: the portrait they chose, the demo partner’s, or the first letter of a name.
 function face(k) {
@@ -539,6 +541,7 @@ function toast(text, mood = "love") { // a little note from Kabu: quick for a wo
   box.hidden = true;
   void box.offsetWidth; // restart the entrance
   box.hidden = false;
+  Sound.play(mood === "love" ? "saved" : "miss", 0.8);
   toastTimer = setTimeout(() => { box.classList.add("off"); toastTimer = setTimeout(() => { box.hidden = true; }, 200); }, stay);
 }
 function clockText(at) {
@@ -572,6 +575,11 @@ async function fetchHome() {
     if (JSON.stringify([old.mine, old.theirs]) !== JSON.stringify([h.mine, h.theirs])) brainNews();
   }
   if (old.coos.length !== h.coos.length || old.coos.at(-1)?.id !== h.coos.at(-1)?.id) paintTalk();
+  // Tell them what is new, wherever they are.
+  const fresh = h.coos.filter((c) => !c.mine && c.id > (old.coos.at(-1)?.id ?? 0)), played = (x) => Object.keys(x.theirs).length;
+  if (fresh.length && (view !== "messages" || document.hidden)) Notes.message(fresh.length > 1 ? `${fresh.at(-1).note} (${fresh.length} new messages)` : fresh[0].note);
+  if (played(h) > played(old) && Object.values(h.theirs).includes(null) && current !== "brain") Notes.turn();
+  if (fresh.length && view === "messages" && !document.hidden) Sound.play("message", 0.6);
   arrive();
   news();
 }
@@ -612,6 +620,8 @@ $("pref-misses").append(...Object.entries(MISSES).map(([k, [t]]) => { const labe
 $("kinds").append(...Object.entries(KINDS).map(([k, when]) => choice("kind", k, k === "heart", el("img", { src: `./assets/art/letter-${k}.webp`, alt: "" }), when)));
 initHome();
 Movie.init();
+Banter.init();
+Sound.init();
 $("dots").append(...steps.map(() => el("li")));
 for (const f of [startForm, settings]) {
   cityPicker(f.elements.city, "Pune");

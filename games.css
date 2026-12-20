@@ -34,8 +34,18 @@
 
 /* ---------- A game's own screen ---------- */
 #view-play{overflow:clip}
-.arena{--c:1em;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);height:100%;background:var(--tone);font-size:clamp(1rem,min(1.3cqw,2.1cqh),1.5rem);animation:appear .35s ease-out both}
-.arena-bar{display:flex;align-items:center;gap:.875em;padding:1em 1.5em}
+.arena{--c:1em;position:relative;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 18.5em;height:100%;background:var(--tone);font-size:clamp(1rem,min(1.3cqw,2.1cqh),1.5rem);animation:appear .35s ease-out both}
+/* The game on the left, its own chat on the right. On narrow screens the chat slides up instead. */
+.no-banter{grid-template-columns:minmax(0,1fr) 0}.no-banter .banter{display:none}
+.floor{position:relative;container:area/size;min-width:0;min-height:0;display:grid}
+.banter header{display:flex;align-items:center;justify-content:space-between}
+#banter-hide{display:none}
+.banter .chat-line input:disabled{background:#f3e9dd}
+#banter-news{position:relative}#banter-news[aria-pressed=true]{background:var(--ink);color:var(--white)}
+#banter-news.news::after{content:"";position:absolute;right:.0625em;top:.0625em;width:.8125em;height:.8125em;border:2px solid var(--tone);border-radius:50%;background:#d9305f}
+.game-peek{position:absolute;z-index:4;left:50%;bottom:1em;translate:-50% 0;display:flex;align-items:center;gap:.625em;box-sizing:border-box;width:max-content;max-width:calc(100% - 1.5em);padding:.375em 1.125em .375em .375em;border:0;border-radius:1.75em;background:var(--white);color:var(--ink);font:600 .9375em/1.35 var(--body);text-align:left;cursor:pointer;box-shadow:0 10px 30px rgb(43 33 48/.22);animation:settle .4s var(--ease) both}
+.peek-face{flex:none;width:2.5em}
+.arena-bar{grid-column:1/-1;display:flex;align-items:center;gap:.875em;padding:1em 1.5em}
 .arena-bar h1{flex:1;min-width:0;font:800 1.5em/1.2 var(--display);letter-spacing:-.025em}
 .arena .round-btn{width:3em;height:3em}
 .arena .round-btn:hover{background:#fff1d9}
@@ -93,7 +103,7 @@
 .chips-in .mine{background:var(--ink);color:var(--white)}.chips-in .theirs{background:#ffd166;color:var(--ink)}
 
 /* Four in a Row */
-.fourbox{--c:min((100cqw - 26em)/7.5,(100cqh - 11em)/7.1);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.fourbox{--c:min((100cqw - 21em)/7.5,(100cqh - 6.25em)/7.1);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .fourbox .player .face{width:min(9em,100%)}
 .fourbox .me.up .face{box-shadow:0 0 0 .375em #f7912f}.fourbox .you.up .face{box-shadow:0 0 0 .375em #e0447f}
 .turn{margin-bottom:.25em!important;font:800 1.375em/1.3 var(--display)}
@@ -116,7 +126,7 @@
 @media (hover:hover){.columns button:hover:enabled img{opacity:1;translate:0 0}}
 
 /* Momo Snatch */
-.momobox{--p:min((100cqw - 26em)/3.2,(100cqh - 9.5em)/3.3,13em);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.momobox{--p:min((100cqw - 21em)/3.2,(100cqh - 4.75em)/3.3,13em);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .momobox .mid{position:relative}
 .momobox .points{font-size:3.5em;line-height:1}
 .momobox .player .face{width:min(9em,100%)}
@@ -143,7 +153,7 @@
 .momobox .mid>.btn{position:absolute;left:50%;top:50%;margin:0;translate:-50% -20%;min-width:9em;font-size:1.25em}
 
 /* Doodle Guess */
-.studio{--page:min(100cqh - 12em,100cqw - 33em,38em);grid-template-columns:auto minmax(0,25em);justify-content:center;align-content:safe center;align-items:center;gap:4em}
+.studio{--page:min(100cqh - 7.25em,100cqw - 26em,38em);grid-template-columns:auto minmax(0,21em);justify-content:center;align-content:safe center;align-items:center;gap:2.5em}
 .paper{box-sizing:border-box;width:var(--page);padding:1em;border-radius:1.25em;background:var(--white);box-shadow:0 .75em 2.25em rgb(140 90 20/.16);rotate:-1.5deg;animation:settle .6s var(--ease) both}
 .paper img,.paper canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:.5em}
 .paper canvas{cursor:crosshair;touch-action:none}
@@ -210,6 +220,13 @@
 .small figcaption{font-size:1em}
 .gallery .cheer{height:min(20em,50cqh)}
 
+@container area (max-width:979px){
+  .arena{grid-template-columns:minmax(0,1fr)}
+  .banter{position:absolute;z-index:5;inset:auto 0 0;height:min(62%,30em);margin:0;border-radius:1.75em 1.75em 0 0;box-shadow:0 -16px 40px rgb(43 33 48/.22);visibility:hidden;translate:0 100%;transition:translate .35s var(--ease),visibility 0s .35s}
+  .chat-open .banter{visibility:visible;translate:none;transition-delay:0s}
+  #banter-hide{display:grid;width:2.5em;height:2.5em;background:#ffe9d6}.banter header{padding:.75em .75em .5em 1.25em}
+}
+
 /* ---------- Phones and narrow screens ---------- */
 @container area (max-width:700px){
   .lobby{--u:min(100cqw/24.4,100cqh/46);gap:calc(.75*var(--u));width:100%;padding:calc(.75*var(--u)) calc(.875*var(--u)) calc(.875*var(--u))}
@@ -239,11 +256,11 @@
   .fourbox .player .face,.momobox .player .face{grid-row:1/3;width:4.25em;padding:.25em}
   .fourbox .you.player,.momobox .you.player{grid-template-columns:1fr auto;justify-items:end;text-align:right}.fourbox .you .face,.momobox .you .face{grid-column:2}.fourbox .you .who,.fourbox .you .points,.momobox .you .who,.momobox .you .points{grid-column:1}
   .fourbox .who,.momobox .who{align-self:end;font-size:1.0625em}.fourbox .points{align-self:start;font:500 .9375em/1.4 var(--body)}.momobox .points{align-self:start;font-size:1.75em}
-  .fourbox{--c:min((100cqw - 3.25em)/7,(100cqh - 18em)/7)}
+  .fourbox{--c:min((100cqw - 3.25em)/7,(100cqh - 14.1em)/7)}
   .turn{margin-top:.5em!important}
-  .momobox{--p:min((100cqw - 3.25em)/3,(100cqh - 17em)/3)}
+  .momobox{--p:min((100cqw - 3.25em)/3,(100cqh - 13.1em)/3)}
   .timer{width:100%;margin-top:.5em}
-  .studio{--page:min(100cqw - 4em,100cqh - 27em);grid-template-columns:minmax(0,1fr);justify-items:center;align-content:safe center;gap:1.125em}
+  .studio{--page:min(100cqw - 4em,100cqh - 23.1em);grid-template-columns:minmax(0,1fr);justify-items:center;align-content:safe center;gap:1.125em}
   .studio .paper{padding:.625em}
   .side-of{justify-items:center;gap:.625em;text-align:center}.slots{justify-content:center}.tiles-in{margin-top:.25em}
   .drawing .side-of h2{font-size:1.5em}.drawing .side-of h2 small{display:inline;margin-right:.375em;font-size:.6667em}
