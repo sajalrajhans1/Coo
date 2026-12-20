@@ -267,3 +267,38 @@ body>.city .city-right{mask-image:linear-gradient(to right,transparent,#000 30%)
 #join input::placeholder{text-transform:none}
 #join .btn{margin-top:1.125rem}
 #join-note{min-height:1.5em;margin-top:.75rem}#join-note.bad{color:#a3123f}
+
+/* The film: a button under the hero, and a pop-up player */
+.trailer-open{display:inline-flex;align-items:center;gap:.75rem;min-height:3.25rem;margin-top:.875rem;padding:.3125rem 1.125rem .3125rem .3125rem;border:0;border-radius:999px;background:rgb(255 255 255/.88);color:var(--ink);font:600 .9375rem/1 var(--body);cursor:pointer;white-space:nowrap;transition:background-color .25s,transform .3s}
+.trailer-open small{font-size:.8125rem;font-weight:500;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.trailer-open .less{display:none}
+.trailer-open:active{transform:scale(.97)}
+.trailer-thumb{position:relative;width:4.5rem;height:2.625rem;border-radius:999px;overflow:hidden}
+.trailer-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.trailer-thumb svg{position:absolute;inset:0;margin:auto;width:1.5rem;height:1.5rem;padding:.25rem;border-radius:50%;background:var(--white);fill:var(--ink)}
+@media (hover:hover){.trailer-open:hover{background:var(--white)}.trailer-open:hover img{transform:scale(1.12)}}
+.hero .trailer-open{animation:settle .8s .55s var(--ease) both}
+.trailer{width:min(72rem,100vw - 2rem,(100dvh - 2rem)*16/9);max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:1.75rem;background:#2b2130;color:#fff;overflow:hidden;box-shadow:0 40px 120px rgb(43 33 48/.5)}
+.trailer[open]{animation:trailer-in .45s var(--ease) both}
+.trailer::backdrop{background:rgb(43 33 48/.72);animation:appear .3s both}
+@keyframes trailer-in{from{opacity:0;transform:translateY(1.5rem) scale(.94)}}
+.trailer-box{position:relative;aspect-ratio:16/9}
+.trailer video{display:block;width:100%;height:100%;object-fit:contain;cursor:pointer}
+.trailer-bar,.trailer-close{transition:opacity .3s}
+.trailer.quiet .trailer-bar,.trailer.quiet .trailer-close{opacity:0}.trailer.quiet{cursor:none}
+.trailer-bar{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:.5rem;padding:3rem 1rem .875rem;background:linear-gradient(transparent,rgb(25 17 30/.78));pointer-events:none}
+.trailer-bar>*{pointer-events:auto}
+.trailer button{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:50%;background:rgb(43 33 48/.62);color:#fff;cursor:pointer;transition:background-color .2s}
+.trailer button:focus-visible,.trailer input:focus-visible{outline:3px solid #ffa126;outline-offset:2px}
+.trailer button svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trailer-close{position:absolute;z-index:1;top:.875rem;right:.875rem}
+.trailer time{flex:none;min-width:5.75rem;text-align:center;font:600 .875rem/1 var(--body);font-variant-numeric:tabular-nums}
+.trailer input{flex:1;min-width:0;height:2.75rem;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.trailer input::-webkit-slider-runnable-track{height:.375rem;border-radius:9px;background:linear-gradient(90deg,#ffa126,#ff6fa8) 0/var(--at,0%) 100% no-repeat rgb(255 255 255/.32)}
+.trailer input::-moz-range-track{height:.375rem;border-radius:9px;background:linear-gradient(90deg,#ffa126,#ff6fa8) 0/var(--at,0%) 100% no-repeat rgb(255 255 255/.32)}
+.trailer input::-webkit-slider-thumb{-webkit-appearance:none;width:1rem;height:1rem;margin-top:-.3125rem;border-radius:50%;background:#fff}
+.trailer input::-moz-range-thumb{width:1rem;height:1rem;border:0;border-radius:50%;background:#fff}
+.trailer-note[hidden]{display:none!important}.trailer-note{position:absolute;inset:0;display:grid;background:rgb(43 33 48/.6);pointer-events:none;place-items:center;padding:2rem;text-align:center;font-weight:600}
+@media (hover:hover){.trailer button:hover{background:#ff6fa8;color:var(--ink)}}
+@media (max-width:760px){.trailer-open{min-height:3rem;gap:.625rem;padding-right:1.125rem}.trailer-open small,.trailer-open .more{display:none}.trailer-open .less{display:inline}.trailer-thumb{width:3.25rem;height:2.375rem}.trailer{width:100vw;border-radius:0}.trailer-close{top:.5rem;right:.5rem}.trailer-bar{padding:2rem .5rem .375rem;gap:.25rem}.trailer time{min-width:4.75rem;font-size:.75rem}}
+@media (prefers-reduced-motion:reduce){.trailer[open],.trailer::backdrop,.hero .trailer-open{animation:none}}
