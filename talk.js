@@ -345,7 +345,7 @@ const Banter = (() => {
     $("banter-form").addEventListener("submit", (e) => {
       e.preventDefault();
       if ($("banter-text").disabled || !id) return;
-      const text = ($("banter-text").value.trim() + Kabus.take(e.target)).trim();
+      const text = $("banter-text").value.trim();
       $("banter-text").focus();
       if (!text) return;
       $("banter-text").value = "";

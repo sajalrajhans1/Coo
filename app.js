@@ -160,6 +160,7 @@ function speak() {
 const stepsNow = () => FLOWS[flow];
 const nameNext = () => {
   $("next").hidden = atStep === "path";
+  $("demo-fill").hidden = atStep === "partner";
   $("next").textContent = atStep === "invite" ? "Go to our home" : atStep === "code" ? (inviter ? "Yes, that’s them" : "Find my partner") : atStep !== stepsNow().at(-1) ? "Next" : flow === "start" ? "Make our home" : "Enter our home";
 };
 // Runs a save, shows what went wrong, and keeps the button quiet meanwhile.
@@ -186,7 +187,10 @@ function showStep(name, focus = true) {
   if (name === "partner" && !live) showDemo();
   atStep = name;
   const list = stepsNow(), n = list.indexOf(name);
-  document.querySelectorAll(".scene").forEach((s, i) => { const on = i === SCENES[name]; s.classList.toggle("on", on); s.ariaHidden = String(!on); });
+  const scenes = [...document.querySelectorAll(".scene")], bring = (i) => { const s = scenes[i]; if (s && !s.getAttribute("src")) s.src = s.dataset.src; };
+  bring(SCENES[name]); // this page's picture now, the next one a moment later
+  setTimeout(() => { bring(SCENES[list[n + 1]]); if (name === "partner" || name === "invite" || name === "cities") for (const i of $("making").querySelectorAll("img")) i.loading = "eager"; }, 500);
+  scenes.forEach((s, i) => { const on = i === SCENES[name]; s.classList.toggle("on", on); s.ariaHidden = String(!on); });
   ribbonsTo(RIBBON_OF[name] ?? SCENES[name]);
   steps.forEach((s) => { const on = s.dataset.step === name; s.hidden = !on; s.classList.toggle("new", on && focus); });
   $("dots").replaceChildren(...list.map((_, i) => el("li", { className: i === n || name === "invite" ? "on" : "" })));
@@ -278,6 +282,18 @@ async function findInviter() {
     speak();
   });
 }
+// Guests in a hurry: fill in whatever is still empty and go to the last page.
+$("demo-fill").onclick = () => {
+  const f = startForm.elements;
+  if (!f.sex.value) { f.sex.value = "m"; showPics(); }
+  if (!f.name.value.trim()) f.name.value = { m: "Dev", w: "Tara", o: "Sam" }[f.sex.value];
+  if (!f.born.value || ageOn(f.born.value) < 18) f.born.picker.set("2001-03-14");
+  if (!f.miss.value) f.miss.value = "food";
+  if (!f.date.value || daysTo(f.date.value) < 0) { const d = new Date(); d.setDate(d.getDate() + 13); f.date.picker.set(dayText(d)); }
+  dateUnknown = false;
+  Sound.play("match", 0.6);
+  showStep("partner");
+};
 $("path-start").onclick = () => { flow = "start"; showStep("you"); };
 $("path-join").onclick = () => takeCode("");
 $("code-other").onclick = () => { Invite.forget(); takeCode(""); };
@@ -387,6 +403,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") openMenu(false); })
 // The first time a home is made: Kabu builds it in front of you, then you walk in through the door.
 async function moveIn() {
   const box = $("making"), stages = [...box.querySelectorAll(".stage-of")], line = $("making-line"), slow = calm.matches;
+  for (const i of box.querySelectorAll("img")) i.loading = "eager";
   const steps = ["Laying the first bricks", "Putting up the walls", "Raising the roof", "Hanging the marigolds"];
   stages.forEach((s) => s.classList.remove("on", "land"));
   box.classList.remove("done", "leave");
@@ -427,6 +444,7 @@ function enter() {
   paint();
   go("home");
   if (!live) Guestmate.begin();
+  Tour.first();
 }
 // A round picture: the portrait they chose, the demo partner’s, or the first letter of a name.
 function face(k) {
@@ -606,7 +624,7 @@ settings.addEventListener("submit", async (e) => {
         p_meet: f.date.value ? evening(f.date.value) : null,
       });
       if (about.photo) about.photo = await Us.upload(about.photo);
-      await Us.keepIt("me", "", { ...about, born: f.born.value });
+      await Us.keepIt("me", "", { ...about, born: f.born.value, toured: shared.my?.me?.[""]?.toured === true });
     });
     if (saved) { fillSettings(); toast("All saved"); }
     return;
@@ -638,6 +656,7 @@ $("leave-now").onclick = () => {
   if (live) { leave(); return; }
   for (const k of [HOME_KEY, SENT_KEY]) try { localStorage.removeItem(k); } catch { /* nothing saved */ }
   forgetGames();
+  Tour.reset();
   Movie.forget();
   home = undefined;
   location.href = "./index.html";
@@ -766,6 +785,7 @@ initHome();
 Movie.init();
 Banter.init();
 Kabus.init();
+Tour.init();
 Sound.init();
 for (const f of [startForm, settings]) {
   cityPicker(f.elements.city, "Pune");

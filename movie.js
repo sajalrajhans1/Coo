@@ -530,7 +530,7 @@ const Movie = (() => {
     $("reactions").append(...Object.entries(REACTIONS).map(([k, t]) => el("button", { type: "button", ariaLabel: t, title: t, onclick: () => react(k) }, art(`react-${k}`))));
     $("side-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const text = ($("side-text").value.trim() + Kabus.take(e.target)).trim();
+      const text = $("side-text").value.trim();
       $("side-text").focus();
       if (!text || !film) return;
       $("side-text").value = "";

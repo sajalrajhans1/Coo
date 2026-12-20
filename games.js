@@ -58,7 +58,7 @@ function paintPlay() {
   $("lobby-title").textContent = `Play with ${yours().n}`;
   $("deck").replaceChildren(...Object.entries(GAMES).map(([id, g]) => {
     const card = el("article", { className: `card game-card${g.bleed ? " bleed" : ""}` },
-      art(`game-${id}`),
+      Object.assign(art(`game-${id}`), { loading: "lazy" }),
       el("button", { type: "button", className: "how-btn", textContent: "?", ariaLabel: `How to play ${g.name}`, onclick: () => explain(id) }),
       el("div", { className: "game-foot" }, el("div", {}, el("h2", { textContent: g.name }), el("p", { textContent: g.kind })),
         el("button", { type: "button", className: "play-go", textContent: "Play", ariaLabel: `Play ${g.name}`, onclick: () => openGame(id) })));
@@ -611,7 +611,7 @@ function momo() {
       line: record ? `${plural(score, "momo")} is your new best.` : score > goal ? "Now share them. Those are the rules." : score === goal ? "Split the last one in half." : `Your best so far is ${best}. Watch out for the chillies.`,
     });
   }
-  const keys = (e) => { if (!here()) { removeEventListener("keydown", keys); return; } if (/^[1-9]$/.test(e.key) && !e.target.closest?.("input")) snatch(Number(e.key) - 1); };
+  const keys = (e) => { if (!here()) { removeEventListener("keydown", keys); return; } if (/^[1-9]$/.test(e.key) && !e.target.closest?.("input,.writer")) snatch(Number(e.key) - 1); };
   addEventListener("keydown", keys);
 }
 
@@ -679,7 +679,7 @@ function guessIt(it) { // it: the word, the picture, and for real couples where 
   }
   const typing = (e) => {
     if (!here()) { removeEventListener("keydown", typing); return; }
-    if ($("how").open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input")) return; // typing in the chat
+    if ($("how").open || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input,.writer")) return; // typing in the chat
     if (e.key === "Backspace") back();
     else if (/^[a-z]$/i.test(e.key)) { const t = tiles.find((x) => !x.disabled && x.textContent === e.key.toUpperCase()); if (t) add(t); }
   };

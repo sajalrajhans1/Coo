@@ -47,7 +47,7 @@ const Kabus = (() => {
     ["umbrella", "Kabu in the rain", "day", "ok", ["Is it raining there? Window. Go. Now", "You finally took an umbrella. I’m so proud"]],
   ];
   const SHELVES = { recent: "Recent", happy: "Happy", love: "Love", moody: "Moods", food: "Food", day: "Every day" };
-  const KEY = "coo.kabus.v1", MOST = 6, BY = new Map(LIST.map((k) => [k[0], k])), FIND = /:([a-z]+):/g;
+  const KEY = "coo.kabus.v1", BY = new Map(LIST.map((k) => [k[0], k])), FIND = /:([a-z]+):/g;
   const src = (name) => `./assets/kabu/${name}.webp`;
   const has = (name) => BY.has(name);
 
@@ -71,21 +71,65 @@ const Kabus = (() => {
   const means = (name) => BY.get(name)?.[3] ?? "any", replies = (name) => BY.get(name)?.[4] ?? [];
 
   /* ---------- The picker ---------- */
-  const picked = new Map(); // form -> names waiting to be sent
   let open = null;
   const recent = () => { const v = read(KEY); return Array.isArray(v) ? v.filter(has) : []; };
-  function paintRow(form) {
-    const row = form.querySelector(".kabu-row"), list = picked.get(form) ?? [];
-    row.hidden = !list.length;
-    row.replaceChildren(...list.map((n, i) => el("button", { type: "button", title: "Remove", ariaLabel: `Remove ${BY.get(n)[1]}`, onclick: () => { list.splice(i, 1); paintRow(form); } }, el("img", { src: src(n), alt: "" }))));
+  // The message box. Words and Kabus sit on the same line, and a Kabu lands where the cursor is, like any emoji keyboard.
+  // The rest of the app uses it like a normal text field: .value, .placeholder, .disabled, .focus().
+  const mini = (name) => { const i = el("img", { className: "kabu-mini", src: src(name), alt: BY.get(name)[1], draggable: false }); i.dataset.kabu = name; return i; };
+  const written = (node) => [...node.childNodes].map((n) => (n.nodeType === 3 ? n.data : n.dataset?.kabu ? `:${n.dataset.kabu}:` : n.nodeName === "BR" ? " " : n.childNodes ? written(n) : "")).join("");
+  function writer(field, form) {
+    let spot = null; // where the cursor was last
+    const max = Number(field.dataset.max), value = () => written(field).replace(/[\u00a0\n\r]/g, " "), changed = () => field.dispatchEvent(new Event("input", { bubbles: true }));
+    const atEnd = () => { const r = document.createRange(); r.selectNodeContents(field); r.collapse(false); return r; };
+    const caret = (r) => { const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+    const focus = field.focus.bind(field);
+    Object.defineProperties(field, {
+      value: { get: value, set: (v) => { field.replaceChildren(...rich(String(v)).map((x) => (typeof x === "string" ? x : mini(x.src.match(/(\w+)\.webp$/)[1])))); spot = null; } },
+      placeholder: { get: () => field.dataset.placeholder ?? "", set: (v) => { field.dataset.placeholder = v; } },
+      disabled: { get: () => field.contentEditable === "false", set: (v) => { field.contentEditable = String(!v); field.setAttribute("aria-disabled", String(Boolean(v))); } },
+    });
+    field.focus = (o) => { // with the picker open on a phone, don't bring the keyboard back over it
+      if (open === form && phone.matches) return;
+      const r = spot && field.contains(spot.startContainer) ? spot : atEnd();
+      focus(o);
+      caret(r);
+    };
+    document.addEventListener("selectionchange", () => { const s = getSelection(); if (s.rangeCount && field.contains(s.anchorNode)) spot = s.getRangeAt(0).cloneRange(); });
+    field.put = (node) => { // into the text, at the cursor
+      const r = spot && field.contains(spot.startContainer) ? spot : atEnd(), end = node.lastChild ?? node;
+      r.deleteContents();
+      r.insertNode(node);
+      r.setStartAfter(end);
+      r.collapse(true);
+      spot = r.cloneRange();
+      if (document.activeElement === field) caret(r); else if (!phone.matches) field.focus();
+      field.scrollTop = field.scrollHeight;
+      changed();
+    };
+    field.room = (n) => value().length + n <= max;
+    field.addEventListener("beforeinput", (e) => {
+      if (/^insert(Paragraph|LineBreak)$/.test(e.inputType)) { e.preventDefault(); if (!e.isComposing) form.requestSubmit(); return; }
+      if (/^(format|insert(Ordered|Unordered|Horizontal|Link))/.test(e.inputType)) { e.preventDefault(); return; }
+      if (/^insert/.test(e.inputType) && e.inputType !== "insertCompositionText" && !field.room((e.data ?? "").length) && getSelection().isCollapsed) e.preventDefault();
+    });
+    field.addEventListener("input", () => { if (!value().trim() && !field.querySelector("[data-kabu]") && !field.textContent) field.replaceChildren(); }); // browsers leave an empty line behind
+    field.addEventListener("paste", (e) => {
+      if (e.defaultPrevented || e.clipboardData.files.length) return;
+      e.preventDefault();
+      const text = e.clipboardData.getData("text/plain").replace(/\s+/g, " "), fits = text.slice(0, Math.max(0, max - value().length)), bit = document.createDocumentFragment();
+      if (!fits) return;
+      bit.append(...rich(fits).map((x) => (typeof x === "string" ? x : mini(x.src.match(/(\w+)\.webp$/)[1]))));
+      field.put(bit);
+    });
+    field.addEventListener("drop", (e) => { if (!e.dataTransfer.files.length) e.preventDefault(); });
+    field.addEventListener("pointerdown", () => { if (open === form && phone.matches) shut(); }); // tapping the text swaps the picker for the keyboard
   }
   function add(form, name) {
-    const list = picked.get(form) ?? [];
-    if (list.length >= MOST) { toast(`That’s ${MOST} Kabus already. Send those first.`, "shock"); return; }
-    picked.set(form, [...list, name]);
+    const field = form.querySelector(".writer");
+    if (!field.room(name.length + 2)) { toast("That message is full. Send it first.", "shock"); return; }
+    field.put(mini(name));
     write(KEY, [name, ...recent().filter((n) => n !== name)].slice(0, 18));
-    paintRow(form);
-    Sound.play("react", 0.5);
+    Sound.play("react", 0.35);
   }
   // One long list, like any emoji keyboard. The tabs jump to a shelf and follow along as you scroll.
   function paintPanel(panel, form) {
@@ -94,7 +138,7 @@ const Kabus = (() => {
     for (const [k, t, all] of shelves) {
       const head = el("h3", { textContent: t });
       heads.set(k, head);
-      list.append(head, el("div", { className: "kabu-grid" }, ...all.map((n) => el("button", { type: "button", title: BY.get(n)[1], ariaLabel: BY.get(n)[1], onclick: () => add(form, n) }, el("img", { src: src(n), alt: "" })))));
+      list.append(head, el("div", { className: "kabu-grid" }, ...all.map((n) => el("button", { type: "button", title: BY.get(n)[1], ariaLabel: BY.get(n)[1], onclick: () => add(form, n) }, el("img", { loading: "lazy", src: src(n), alt: "" })))));
     }
     const mark = () => { // which shelf are we looking at?
       const end = list.scrollTop + list.clientHeight >= list.scrollHeight - 2, now = end && list.scrollTop > 0 ? shelves.at(-1)[0] : shelves.findLast(([k]) => heads.get(k).offsetTop <= list.scrollTop + 24)?.[0] ?? shelves[0][0];
@@ -112,11 +156,12 @@ const Kabus = (() => {
     open = null;
   }
   function attach(form) { // gives a chat its emoji button
-    const input = form.querySelector("input:not([type=file])"), panel = el("div", { className: "kabu-panel", hidden: true, ariaLabel: "Kabu emojis" }), row = el("div", { className: "kabu-row", hidden: true, ariaLabel: "Emojis to send" });
+    const input = form.querySelector(".writer"), panel = el("div", { className: "kabu-panel", hidden: true, ariaLabel: "Kabu emojis", onpointerdown: (e) => { if (e.pointerType === "mouse") e.preventDefault(); } }); // a click here keeps your cursor in the text
     const face = el("button", { type: "button", className: "kabu-open", title: "Kabu emojis", ariaLabel: "Kabu emojis", onclick: () => {
-      if (open === form) { shut(); return; }
+      if (open === form) { shut(); input.focus(); return; }
       shut();
       open = form;
+      if (phone.matches) input.blur(); // the picker takes the place of the keyboard
       const mark = paintPanel(panel, form), chat = form.id === "chat-form" ? $("chat") : form.closest(".side-talk").querySelector(".film-chat");
       panel.hidden = false;
       mark();
@@ -127,23 +172,13 @@ const Kabus = (() => {
     const box = el("div", { className: "kabu-field" });
     input.replaceWith(box);
     box.append(face, input);
-    form.prepend(panel, row);
+    form.prepend(panel);
+    writer(input, form);
   }
-  // What was picked, as text to add to the message. room: how many letters still fit.
-  function take(form, room = 400) {
-    const list = picked.get(form) ?? [];
-    let text = "";
-    for (const n of list) if (text.length + n.length + 3 <= room) text += ` :${n}:`;
-    picked.delete(form);
-    paintRow(form);
-    shut();
-    return text;
-  }
-  const waiting = (form) => Boolean(picked.get(form)?.length);
   function init() {
     for (const id of ["chat-form", "side-form", "banter-form"]) attach($(id));
     document.addEventListener("pointerdown", (e) => { if (open && !open.contains(e.target)) shut(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); shut(); } }, true);
   }
-  return { LIST, init, names, strip, plain, only, rich, means, replies, has, take, waiting };
+  return { LIST, init, names, strip, plain, only, rich, means, replies, has };
 })();

@@ -58,6 +58,7 @@ function lifeOf(v) {
     steps: Math.max(0, Math.floor(Number(v?.steps) || 0)), status: mood(v?.status), note: text(v?.note, 280),
     done: v?.done && typeof v.done === "object" ? v.done : {}, chat: keepPhotos(list(v?.chat, (m) => typeof m?.t === "string" || typeof m?.img === "string" || Array.isArray(m?.imgs)).slice(-100)), past: v?.past === true ? 1 : Number(v?.past) || 0,
     minds: list(v?.minds, (m) => typeof m?.k === "string" && typeof m.x === "string" && Number.isFinite(m.at)).slice(-8), told: list(v?.told, Number.isInteger).slice(-60), // what the demo partner remembers, and the stories they told
+    toured: v?.toured === true, // has seen the welcome tour
     hello: text(v?.hello, 10), asked: text(v?.asked, 10), // the days the demo partner said hi and asked to play
     wishes: list(v?.wishes, (w) => typeof w === "string").slice(0, 30), kept: list(v?.kept, (n) => typeof n?.t === "string"),
     photo: typeof v?.photo?.src === "string" && v.photo.src.startsWith("data:image/") ? { day: v.photo.day, src: v.photo.src } : null,
@@ -270,7 +271,7 @@ function showPhoto(set, i) {
 }
 function photo(src, me, cls, set = [src]) {
   const b = el("button", { type: "button", className: cls, onclick: () => showPhoto(set, set.indexOf(src)), ariaLabel: `Open ${me ? "your" : `${yours().n}’s`} photo` });
-  b.append(el("img", { src: photoUrl(src), alt: "", onload: toNewest }));
+  b.append(el("img", { loading: "lazy", src: photoUrl(src), alt: "", onload: toNewest }));
   return b;
 }
 function paintTalk() {
@@ -438,8 +439,8 @@ function initHome() {
   $("chat-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = $("chat-text"), words = input.value.trim(), send = e.target.querySelector("[type=submit]");
-    if ((!words && !tray.length && !Kabus.waiting(e.target)) || send.disabled) { input.focus(); return; }
-    const imgs = tray, kabus = Kabus.take(e.target).trim(), text = `${words} ${kabus}`.trim();
+    if ((!words && !tray.length) || send.disabled) { input.focus(); return; }
+    const imgs = tray, text = words.replace(/ {2,}/g, " ");
     send.disabled = live;
     tray = [];
     paintTray();
